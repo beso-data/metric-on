@@ -2,7 +2,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import { supabase } from '@/app/lib/supabaseClient';
 import { useMetric } from '@/app/context/MetricContext';
 import {
   TrendingUp, Crown, UserCheck, Lock, Mail, Eye, EyeOff,
@@ -11,72 +10,49 @@ import {
 
 export default function LoginView() {
   const {
-    setIsAuthenticated,
-    setAuthRole,
-    registerBusinessToSupabase,
-    employerConfig,
+    signUpWithEmail,
+    signInWithEmail,
+    signInWithGoogle,
+    supabase,
     notify
   } = useMetric();
 
   const [mode, setMode] = useState<'login' | 'register' | 'forgot'>('login');
   const [role, setRole] = useState<'owner' | 'staff'>('owner');
-  const [storeName, setStoreName] = useState(employerConfig?.storeName || 'blysscafe Athens');
-  const [email, setEmail] = useState('owner@blysscafe.gr');
-  const [password, setPassword] = useState('••••••••');
+  const [storeName, setStoreName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberSession, setRememberSession] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const switchMode = (nextMode: 'login' | 'register' | 'forgot') => {
     setMode(nextMode);
+    setPassword('');
     if (nextMode === 'register') {
       setStoreName('');
-      setEmail('');
-      setPassword('');
-    } else if (nextMode === 'login') {
-      setEmail(role === 'owner' ? 'owner@blysscafe.gr' : 'staff@blysscafe.gr');
-      setPassword('••••••••');
     }
   };
 
   const handleSelectRole = (nextRole: 'owner' | 'staff') => {
     setRole(nextRole);
-    if (mode === 'login') {
-      setEmail(nextRole === 'owner' ? 'owner@blysscafe.gr' : 'staff@blysscafe.gr');
-    }
   };
 
   const handleOAuthLogin = async (provider: 'google' | 'apple') => {
+    if (provider === 'apple') {
+      notify('⚠️ Η σύνδεση με Apple ID δεν έχει ενεργοποιηθεί ακόμα. Χρησιμοποιήστε Email & Κωδικό.');
+      return;
+    }
+
     setIsSubmitting(true);
     try {
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider,
-        options: {
-          redirectTo: typeof window !== 'undefined' ? window.location.origin : undefined,
-        },
-      });
+      const { error } = await signInWithGoogle();
       if (error) {
-        notify(
-          `⚠️ Ο πάροχος ${provider === 'google' ? 'Google' : 'Apple ID'} δεν είναι ακόμα ενεργοποιημένος στο Supabase Auth (${error.message}).`
-        );
+        notify(`⚠️ Google Auth: ${error}`);
       }
-    } catch {
-      notify('⚠️ Αδυναμία σύνδεσης με εξωτερικό πάροχο. Χρησιμοποιήστε Email & Κωδικό.');
     } finally {
       setIsSubmitting(false);
     }
-  };
-
-  const completeLogin = (methodLabel: string) => {
-    setIsSubmitting(true);
-    setTimeout(() => {
-      setAuthRole(role);
-      setIsAuthenticated(true);
-      setIsSubmitting(false);
-      notify(
-        `✔ Καλωσορίσατε στο Metric•On ERP (${role === 'owner' ? 'Εργοδότης' : 'Προσωπικό'}) — Σύνδεση μέσω ${methodLabel}.`
-      );
-    }, 250);
   };
 
   const handleFormSubmit = async (e: React.FormEvent) => {
@@ -87,55 +63,72 @@ export default function LoginView() {
         notify('⚠️ Συμπληρώστε το email της επιχείρησης για ανάκτηση κωδικού.');
         return;
       }
+      if (supabase) {
+        const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+          redirectTo: typeof window !== 'undefined' ? window.location.origin : undefined,
+        });
+        if (error) {
+          notify(`⚠️ Σφάλμα επαναφοράς: ${error.message}`);
+          return;
+        }
+      }
       notify(`✉ Στάλθηκαν οδηγίες επαναφοράς κωδικού στο ${email.trim()}.`);
       switchMode('login');
       return;
     }
 
     if (mode === 'register') {
-      if (!storeName.trim() || !email.trim()) {
-        notify('⚠️ Συμπληρώστε όνομα καταστήματος και email για εγγραφή.');
+      if (!storeName.trim() || !email.trim() || password.length < 6) {
+        notify('⚠️ Συμπληρώστε όνομα καταστήματος, email και κωδικό (τουλάχιστον 6 χαρακτήρες).');
         return;
       }
       setIsSubmitting(true);
       try {
-        await registerBusinessToSupabase({
+        const { error } = await signUpWithEmail(email.trim(), password, {
           storeName: storeName.trim(),
           ownerEmail: email.trim(),
         });
-        setAuthRole(role);
-        setIsAuthenticated(true);
-        notify(`✔ Δημιουργήθηκε & αποθηκεύτηκε στη βάση ο λογαριασμός για "${storeName.trim()}" (${role === 'owner' ? 'Εργοδότης' : 'Προσωπικό'})!`);
+        if (error) {
+          notify(`⚠️ Αποτυχία εγγραφής: ${error}`);
+        }
       } finally {
         setIsSubmitting(false);
       }
       return;
     }
 
-    if (!email.trim()) {
-      notify('⚠️ Παρακαλώ εισάγετε email.');
+    if (!email.trim() || !password) {
+      notify('⚠️ Παρακαλώ εισάγετε email και κωδικό.');
       return;
     }
 
-    completeLogin('Email & Κωδικού');
+    setIsSubmitting(true);
+    try {
+      const { error } = await signInWithEmail(email.trim(), password, role);
+      if (error) {
+        notify(`⚠️ Αποτυχία σύνδεσης: ${error}`);
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
-    <div className="min-h-screen w-full bg-slate-950 text-slate-100 flex items-center justify-center p-4 sm:p-6 lg:p-10 relative overflow-hidden">
-      
+    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-slate-950 text-slate-100 flex items-center justify-center p-4 sm:p-6 lg:p-10 relative">
+
       {/* Διακριτικός ατμοσφαιρικός φωτισμός φόντου */}
       <div className="pointer-events-none absolute -top-32 -left-32 h-96 w-96 rounded-full bg-emerald-500/10 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-32 -right-32 h-96 w-96 rounded-full bg-blue-500/10 blur-3xl" />
 
-      <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch relative z-10">
-        
-        {/* Αριστερή Στήλη: Εταιρική Παρουσίαση & Εικόνα Επιχείρησης */}
-        <div className="lg:col-span-6 p-7 sm:p-9 rounded-3xl bg-slate-900/90 border border-slate-800 flex flex-col justify-between space-y-8 shadow-2xl">
+      <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch relative z-10 min-w-0">
+
+        {/* Αριστερή Στήλη: Εταιρική Παρουσίαση */}
+        <div className="lg:col-span-6 p-7 sm:p-9 rounded-3xl bg-slate-900/90 border border-slate-800 flex flex-col justify-between space-y-8 shadow-2xl min-w-0">
           <div className="space-y-6">
             {/* Brand Badge */}
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="h-12 w-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-400 shadow-lg shadow-emerald-500/10">
+                <div className="h-12 w-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-400 shadow-lg shadow-emerald-500/10 shrink-0">
                   <TrendingUp className="h-6 w-6" />
                 </div>
                 <div>
@@ -165,7 +158,7 @@ export default function LoginView() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-1">
               <div className="p-3.5 rounded-2xl bg-slate-950/90 border border-slate-800/90 space-y-1">
                 <div className="flex items-center gap-2 text-emerald-400 font-extrabold">
-                  <Receipt className="h-4 w-4" />
+                  <Receipt className="h-4 w-4 shrink-0" />
                   <span>Ταμείο, Ζ & Ρευστότητα</span>
                 </div>
                 <p className="text-[11px] text-slate-400">
@@ -175,7 +168,7 @@ export default function LoginView() {
 
               <div className="p-3.5 rounded-2xl bg-slate-950/90 border border-slate-800/90 space-y-1">
                 <div className="flex items-center gap-2 text-blue-400 font-extrabold">
-                  <Package className="h-4 w-4" />
+                  <Package className="h-4 w-4 shrink-0" />
                   <span>Αποθήκη, BOM & Παραγγελίες</span>
                 </div>
                 <p className="text-[11px] text-slate-400">
@@ -185,7 +178,7 @@ export default function LoginView() {
 
               <div className="p-3.5 rounded-2xl bg-slate-950/90 border border-slate-800/90 space-y-1">
                 <div className="flex items-center gap-2 text-amber-400 font-extrabold">
-                  <Users className="h-4 w-4" />
+                  <Users className="h-4 w-4 shrink-0" />
                   <span>Προσωπικό & Συμμόρφωση</span>
                 </div>
                 <p className="text-[11px] text-slate-400">
@@ -195,7 +188,7 @@ export default function LoginView() {
 
               <div className="p-3.5 rounded-2xl bg-slate-950/90 border border-slate-800/90 space-y-1">
                 <div className="flex items-center gap-2 text-purple-400 font-extrabold">
-                  <ShieldCheck className="h-4 w-4" />
+                  <ShieldCheck className="h-4 w-4 shrink-0" />
                   <span>Οικονομικά & Πάγια</span>
                 </div>
                 <p className="text-[11px] text-slate-400">
@@ -208,17 +201,17 @@ export default function LoginView() {
           {/* Footer Status Strip */}
           <div className="pt-4 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
             <span className="inline-flex items-center gap-1.5 text-emerald-400 font-bold">
-              <CheckCircle2 className="h-3.5 w-3.5" />
-              <span>Ενεργό προφίλ: {employerConfig?.storeName || 'blysscafe Athens'}</span>
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+              <span>Απομονωμένος Χώρος Επιχείρησης (Multi-Tenant)</span>
             </span>
             <span className="font-mono text-slate-500">Κρυπτογραφημένη Συνεδρία</span>
           </div>
         </div>
 
         {/* Δεξιά Στήλη: Κάρτα Σύνδεσης / Εγγραφής */}
-        <div className="lg:col-span-6 p-7 sm:p-9 rounded-3xl bg-slate-900 border border-slate-800 flex flex-col justify-center shadow-2xl">
+        <div className="lg:col-span-6 p-7 sm:p-9 rounded-3xl bg-slate-900 border border-slate-800 flex flex-col justify-center shadow-2xl min-w-0">
           <div className="w-full max-w-md mx-auto space-y-5">
-            
+
             {/* Header της Κάρτας */}
             <div className="text-center space-y-1.5">
               <div className="inline-flex h-11 w-11 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 items-center justify-center text-emerald-400 mx-auto mb-1">
@@ -231,14 +224,14 @@ export default function LoginView() {
               </h2>
               <p className="text-xs text-slate-400">
                 {mode === 'login' && 'Επαγγελματική πλατφόρμα διαχείρισης καφέ & εστίασης'}
-                {mode === 'register' && 'Δημιουργήστε περιβάλλον διαχείρισης για το κατάστημά σας'}
+                {mode === 'register' && 'Ξεκινήστε από το 0 με καθαρό περιβάλλον για το κατάστημά σας'}
                 {mode === 'forgot' && 'Εισάγετε το email σας για να λάβετε σύνδεσμο επαναφοράς'}
               </p>
             </div>
 
             {mode !== 'forgot' && (
               <>
-                {/* Κοινωνική Σύνδεση (Google & Apple via Supabase OAuth) */}
+                {/* Κοινωνική Σύνδεση */}
                 <div className="space-y-2.5">
                   <button
                     type="button"
@@ -312,7 +305,7 @@ export default function LoginView() {
                     required
                     value={storeName}
                     onChange={(e) => setStoreName(e.target.value)}
-                    placeholder="π.χ. blysscafe Athens"
+                    placeholder="π.χ. Καφέ Αθηνά"
                     className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-emerald-500 focus:outline-none"
                   />
                 </div>
@@ -352,7 +345,7 @@ export default function LoginView() {
                       required
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder="••••••••"
+                      placeholder="Τουλάχιστον 6 χαρακτήρες"
                       className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono focus:border-emerald-500 focus:outline-none"
                     />
                     <button
@@ -389,7 +382,7 @@ export default function LoginView() {
                 <Lock className="h-4 w-4" />
                 <span>
                   {mode === 'login' && (isSubmitting ? 'Γίνεται σύνδεση...' : 'Σύνδεση στην Εφαρμογή')}
-                  {mode === 'register' && (isSubmitting ? 'Αποθήκευση...' : 'Δημιουργία Λογαριασμού & Είσοδος')}
+                  {mode === 'register' && (isSubmitting ? 'Δημιουργία...' : 'Δημιουργία Λογαριασμού & Είσοδος')}
                   {mode === 'forgot' && 'Αποστολή Συνδέσμου Επαναφοράς'}
                 </span>
                 <ArrowRight className="h-4 w-4" />
