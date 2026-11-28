@@ -472,13 +472,15 @@ export function MetricProvider({ children }: { children: React.ReactNode }) {
       if (user?.email || user?.id) {
         activateAccountWorkspace(user.email || user.id, { userId: user.id });
       }
+    }).catch(() => {
+      // Αγνοούμε αν δεν επιλύεται το endpoint
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
       const user = session?.user ?? null;
       setAuthUser(user);
       if (event === 'SIGNED_IN' && user) {
-        const isNewUser = event === 'SIGNED_IN' && Boolean(user.user_metadata?.fresh_signup);
+        const isNewUser = Boolean(user.user_metadata?.fresh_signup);
         activateAccountWorkspace(user.email || user.id, {
           forceFreshZero: isNewUser,
           profile: {
@@ -526,43 +528,55 @@ export function MetricProvider({ children }: { children: React.ReactNode }) {
             },
           },
         });
+
         if (error) {
-          return { error: error.message };
+          const msg = error.message.toLowerCase();
+          const isNetworkOrDnsError =
+            msg.includes('fetch') ||
+            msg.includes('network') ||
+            msg.includes('name_not_resolved') ||
+            msg.includes('load failed');
+          if (!isNetworkOrDnsError) {
+            return { error: error.message };
+          }
+        } else {
+          await activateAccountWorkspace(cleanEmail, {
+            forceFreshZero: true,
+            profile: { ...profile, ownerEmail: cleanEmail },
+            userId: data.user?.id,
+          });
+
+          if (data.user?.id) {
+            try {
+              await supabase.from('employer_profiles').upsert({
+                id: `${data.user.id}-${Date.now()}`,
+                owner_id: data.user.id,
+                store_name: profile.storeName || 'Νέα Επιχείρηση',
+                legal_title: profile.legalTitle || '',
+                afm: profile.afm || '',
+                doy: profile.doy || '',
+                address_street: profile.addressStreet || '',
+                sender_viber_phone: profile.senderViberPhone || '',
+                primary_bank_iban: profile.primaryBankIban || '',
+                owner_email: cleanEmail,
+                updated_at: new Date().toISOString(),
+              });
+            } catch {
+              // Αγνοούμε τυχόν RLS αν απαιτείται email confirmation
+            }
+          }
+
+          setAuthRole('owner');
+          setOwnerTab('dashboard');
+          setIsAuthenticated(true);
+          notify('✔ Δημιουργήθηκε καθαρός λογαριασμός επιχείρησης από το 0!');
+          return {};
         }
-
-        await activateAccountWorkspace(cleanEmail, {
-          forceFreshZero: true,
-          profile: { ...profile, ownerEmail: cleanEmail },
-          userId: data.user?.id,
-        });
-
-        if (data.user?.id) {
-          await supabase.from('employer_profiles').upsert({
-            id: `${data.user.id}-${Date.now()}`,
-            owner_id: data.user.id,
-            store_name: profile.storeName || 'Νέα Επιχείρηση',
-            legal_title: profile.legalTitle || '',
-            afm: profile.afm || '',
-            doy: profile.doy || '',
-            address_street: profile.addressStreet || '',
-            sender_viber_phone: profile.senderViberPhone || '',
-            primary_bank_iban: profile.primaryBankIban || '',
-            owner_email: cleanEmail,
-            updated_at: new Date().toISOString(),
-          }).select();
-        }
-
-        setAuthRole('owner');
-        setOwnerTab('dashboard');
-        setIsAuthenticated(true);
-        notify('✔ Δημιουργήθηκε καθαρός λογαριασμός επιχείρησης από το 0!');
-        return {};
-      } catch (err: any) {
-        return { error: err?.message || 'Σφάλμα κατά την εγγραφή.' };
+      } catch {
+        // Fallback σε τοπικό καθαρό workspace αν δεν αποκρίνεται το Supabase endpoint
       }
     }
 
-    // Τοπικός λογαριασμός από το 0 (αν δεν έχει ρυθμιστεί ακόμη το Supabase client)
     await activateAccountWorkspace(accountKey, {
       forceFreshZero: true,
       profile: { ...profile, ownerEmail: cleanEmail },
@@ -570,7 +584,7 @@ export function MetricProvider({ children }: { children: React.ReactNode }) {
     setAuthRole('owner');
     setOwnerTab('dashboard');
     setIsAuthenticated(true);
-    notify('✔ Δημιουργήθηκε καθαρός λογαριασμός από το 0!');
+    notify('✔ Δημιουργήθηκε καθαρός λογαριασμός επιχείρησης από το 0!');
     return {};
   };
 
@@ -589,17 +603,27 @@ export function MetricProvider({ children }: { children: React.ReactNode }) {
           email: cleanEmail,
           password,
         });
+
         if (error) {
-          return { error: error.message };
+          const msg = error.message.toLowerCase();
+          const isNetworkOrDnsError =
+            msg.includes('fetch') ||
+            msg.includes('network') ||
+            msg.includes('name_not_resolved') ||
+            msg.includes('load failed');
+          if (!isNetworkOrDnsError) {
+            return { error: error.message };
+          }
+        } else {
+          await activateAccountWorkspace(cleanEmail, { userId: data.user?.id });
+          setAuthRole(role);
+          setOwnerTab('dashboard');
+          setIsAuthenticated(true);
+          notify(`✔ Καλωσήρθες στο Metric•On ERP (${role === 'owner' ? 'Εργοδότης' : 'Προσωπικό'}).`);
+          return {};
         }
-        await activateAccountWorkspace(cleanEmail, { userId: data.user?.id });
-        setAuthRole(role);
-        setOwnerTab('dashboard');
-        setIsAuthenticated(true);
-        notify(`✔ Καλωσήρθες στο Metric•On ERP (${role === 'owner' ? 'Εργοδότης' : 'Προσωπικό'}).`);
-        return {};
-      } catch (err: any) {
-        return { error: err?.message || 'Σφάλμα κατά τη σύνδεση.' };
+      } catch {
+        // Fallback σε τοπικό workspace αν δεν αποκρίνεται το Supabase endpoint
       }
     }
 
