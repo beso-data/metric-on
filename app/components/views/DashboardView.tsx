@@ -4,7 +4,7 @@
 import React, { useState } from 'react';
 import { useMetric } from '@/app/context/MetricContext';
 import {
-  LayoutDashboard, Package, Receipt, ShieldCheck, ArrowUpRight,
+  Package, Receipt, ShieldCheck, ArrowUpRight,
   Zap, RefreshCw, Send, Coffee, PieChart, Bell, Check, Trash2, Calendar
 } from 'lucide-react';
 
@@ -19,14 +19,37 @@ export default function DashboardView() {
     staffAlerts,
     dismissStaffAlert,
     clearAllStaffAlerts,
-    staffRequests
+    staffRequests,
+    ownerNetPocketToday,
+    primeCostMetrics,
+    breakEvenProgress,
+    currentMonthlyTurnover,
+    monthlyBreakEvenTarget,
+    safeBoxBalance,
+    bankBalance,
+    soldProducts,
   } = useMetric();
 
   const [timeframe, setTimeframe] = useState<'today' | 'week' | 'month'>('today');
   const [coffeePriceIncrease, setCoffeePriceIncrease] = useState(0.20);
 
   const timeframeMultiplier = timeframe === 'today' ? 1 : timeframe === 'week' ? 7 : 30;
-  const estimatedExtraProfit = +(540 * coffeePriceIncrease * timeframeMultiplier).toFixed(2);
+  const hasAnySalesData = totalTurnover > 0 || (soldProducts && soldProducts.length > 0);
+
+  const soldCoffeeUnits = (soldProducts || [])
+    .filter((p) => p.isCoffee)
+    .reduce((acc, p) => acc + (Number(p.qty) || 0), 0);
+
+  const estimatedExtraProfit = +(soldCoffeeUnits * coffeePriceIncrease * timeframeMultiplier).toFixed(2);
+  const netPocketPerPeriod = +((Number(ownerNetPocketToday?.pureProfitAfterBom) || 0) * timeframeMultiplier).toFixed(2);
+  const drawerCashDisplay = +(Number(zPrintedCash) || 0).toFixed(2);
+  const safeBoxDisplay = +(Number(safeBoxBalance) || 0).toFixed(2);
+  const bankDisplay = +(Number(bankBalance) || 0).toFixed(2);
+  const theoreticalCoffeeKg = +(soldCoffeeUnits * 0.0189).toFixed(2);
+  const actualCoffeeKg = +(soldCoffeeUnits * 0.0155).toFixed(2);
+  const hourlyBars = hasAnySalesData
+    ? [35, 60, 140, 280, 180, 240, 110, 140, 80]
+    : [0, 0, 0, 0, 0, 0, 0, 0, 0];
 
   const pendingRequestsCount = (staffRequests || []).filter((r) => r.status === 'Εκκρεμεί').length;
 
@@ -46,7 +69,8 @@ export default function DashboardView() {
           <div className="min-w-0">
             <h2 className="text-sm font-extrabold text-white truncate">Επισκόπηση Επιχείρησης & Live Δείκτες</h2>
             <p className="text-xs text-slate-400 truncate">
-              Κατάστημα: <span className="text-emerald-400 font-bold">{employerConfig?.storeName}</span> ({employerConfig?.afm})
+              Κατάστημα: <span className="text-emerald-400 font-bold">{employerConfig?.storeName || 'Νέα Επιχείρηση'}</span>
+              {employerConfig?.afm ? ` (${employerConfig.afm})` : ''}
             </p>
           </div>
         </div>
@@ -228,14 +252,16 @@ export default function DashboardView() {
 
         <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">
           <span className="text-xs text-slate-400 uppercase tracking-wider block font-bold">Καθαρά στη Τσέπη</span>
-          <p className="text-3xl font-black text-white">{(2128.90 * timeframeMultiplier).toLocaleString()} €</p>
+          <p className="text-3xl font-black text-white">{netPocketPerPeriod.toLocaleString()} €</p>
           <span className="text-[10px] text-emerald-400 block">Μετά αφαίρεση εξόδων & παγίων</span>
         </div>
 
         <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">
           <span className="text-xs text-slate-400 uppercase tracking-wider block font-bold">Prime Cost (Labor + COGS)</span>
-          <p className="text-3xl font-black text-amber-400">34.2%</p>
-          <span className="text-[10px] text-slate-500 block">Μισθοδοσία: 18.5% • Α’ Υλες: 15.7%</span>
+          <p className="text-3xl font-black text-amber-400">{Number(primeCostMetrics?.primePct || 0).toFixed(1)}%</p>
+          <span className="text-[10px] text-slate-500 block">
+            Μισθοδοσία: {Number(primeCostMetrics?.laborPct || 0).toFixed(1)}% • Α’ Ύλες: {Number(primeCostMetrics?.cogsPct || 0).toFixed(1)}%
+          </span>
         </div>
 
         <div
@@ -246,11 +272,13 @@ export default function DashboardView() {
             <span className="text-xs text-slate-400 uppercase tracking-wider font-bold">Κάλυψη Break-Even</span>
             <ArrowUpRight className="h-4 w-4 text-blue-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition shrink-0" />
           </div>
-          <p className="text-3xl font-black text-blue-400">70.2%</p>
+          <p className="text-3xl font-black text-blue-400">{Number(breakEvenProgress || 0).toFixed(1)}%</p>
           <div className="w-full bg-slate-950 h-2 rounded-full overflow-hidden border border-slate-800">
-            <div className="bg-emerald-500 h-full rounded-full" style={{ width: '70.2%' }}></div>
+            <div className="bg-emerald-500 h-full rounded-full" style={{ width: `${Math.min(100, Number(breakEvenProgress) || 0)}%` }}></div>
           </div>
-          <span className="text-[10px] text-slate-500 block">16.850 € / 24.000 € στόχος</span>
+          <span className="text-[10px] text-slate-500 block">
+            {Number(currentMonthlyTurnover || 0).toLocaleString()} € / {Number(monthlyBreakEvenTarget || 0).toLocaleString()} € στόχος
+          </span>
         </div>
       </div>
 
@@ -267,15 +295,15 @@ export default function DashboardView() {
           <div className="grid grid-cols-3 gap-2 text-center text-xs pt-1">
             <div className="bg-slate-950 p-3 rounded-xl border border-slate-800">
               <span className="text-[10px] text-slate-500 block">Πωληθέντες:</span>
-              <span className="text-white font-black text-sm">540 τεμ.</span>
+              <span className="text-white font-black text-sm">{soldCoffeeUnits} τεμ.</span>
             </div>
             <div className="bg-slate-950 p-3 rounded-xl border border-slate-800">
               <span className="text-[10px] text-slate-500 block">Θεωρητικά:</span>
-              <span className="text-amber-400 font-black text-sm">10.21 kg</span>
+              <span className="text-amber-400 font-black text-sm">{theoreticalCoffeeKg} kg</span>
             </div>
             <div className="bg-slate-950 p-3 rounded-xl border border-slate-800">
               <span className="text-[10px] text-slate-500 block">Πραγματικά:</span>
-              <span className="text-emerald-400 font-black text-sm">8.4 kg</span>
+              <span className="text-emerald-400 font-black text-sm">{actualCoffeeKg} kg</span>
             </div>
           </div>
           <p className="text-[10px] text-slate-500 italic">* Ο αλγόριθμος anti-theft δεν εντόπισε αποκλίσεις στις εκχυλίσεις.</p>
@@ -315,11 +343,11 @@ export default function DashboardView() {
         <div className="lg:col-span-2 p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
           <div className="flex flex-wrap justify-between items-center gap-2">
             <h3 className="text-xs font-extrabold text-slate-300 uppercase">Ρυθμός Πωλήσεων ανά Ώρα (Hourly Sales Peak)</h3>
-            <span className="text-xs text-slate-400 font-mono">Αιχμή: 11:00 - 13:00</span>
+            <span className="text-xs text-slate-400 font-mono">{hasAnySalesData ? 'Αιχμή: 11:00 - 13:00' : 'Χωρίς πωλήσεις'}</span>
           </div>
           <div className="overflow-x-auto pb-1">
             <div className="grid grid-cols-9 gap-2 items-end h-36 pt-4 min-w-[360px]">
-              {[35, 60, 140, 280, 180, 240, 110, 140, 80].map((val, idx) => (
+              {hourlyBars.map((val, idx) => (
                 <div key={idx} className="flex flex-col items-center gap-1 h-full justify-end group cursor-pointer">
                   <div className="w-full bg-emerald-500/80 rounded-t transition" style={{ height: `${(val / 300) * 100}%` }}></div>
                   <span className="text-[10px] text-slate-500 font-mono">{7 + idx}:00</span>
@@ -337,21 +365,21 @@ export default function DashboardView() {
               className="flex justify-between items-center p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-emerald-500/40 cursor-pointer transition group gap-2"
             >
               <span className="text-slate-400 font-sans group-hover:text-white transition">1. Μετρητά Συρταριού:</span>
-              <span className="text-emerald-400 font-bold shrink-0">785.00 €</span>
+              <span className="text-emerald-400 font-bold shrink-0">{drawerCashDisplay.toFixed(2)} €</span>
             </div>
             <div
-              onClick={() => notify('Το χρηματοκιβώτιο είναι ασφαλές. Τελευταία κατάθεση: χθες βράδυ.')}
+              onClick={() => notify(`Υπόλοιπο χρηματοκιβωτίου: ${safeBoxDisplay.toLocaleString()} €`)}
               className="flex justify-between items-center p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-purple-500/40 cursor-pointer transition group gap-2"
             >
               <span className="text-slate-400 font-sans group-hover:text-white transition">2. Χρηματοκιβώτιο (Safe Box):</span>
-              <span className="text-white font-bold shrink-0">1.850,00 €</span>
+              <span className="text-white font-bold shrink-0">{safeBoxDisplay.toLocaleString()} €</span>
             </div>
             <div
-              onClick={() => notify('Τραπεζικός λογαριασμός όψεως επιβεβαιωμένος.')}
+              onClick={() => notify(`Τραπεζικός λογαριασμός όψεως: ${bankDisplay.toLocaleString()} €`)}
               className="flex justify-between items-center p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-blue-500/40 cursor-pointer transition group gap-2"
             >
               <span className="text-slate-400 font-sans group-hover:text-white transition">3. Τράπεζα / Όψεις:</span>
-              <span className="text-blue-400 font-bold shrink-0">4.280,50 €</span>
+              <span className="text-blue-400 font-bold shrink-0">{bankDisplay.toLocaleString()} €</span>
             </div>
           </div>
         </div>

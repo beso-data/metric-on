@@ -14,8 +14,8 @@ import { ActiveTabId } from '@/app/lib/types';
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const {
-    isAuthenticated, ownerTab, setOwnerTab, employerConfig, authRole, setAuthRole, setIsAuthenticated,
-    branches, currentBranchId, setCurrentBranchId, toastMessage, notify,
+    isAuthenticated, ownerTab, setOwnerTab, employerConfig, authRole, setAuthRole,
+    signOutAccount, branches, currentBranchId, setCurrentBranchId, toastMessage, notify,
     viberPreviewModal, setViberPreviewModal, handleGenerateSampleZPdf
   } = useMetric();
 
@@ -40,7 +40,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     setMobileMenuOpen(false);
   };
 
-  // Αν δεν έχει γίνει σύνδεση ή εγγραφή, δείχνει πρώτα την οθόνη Login / Εγγραφής
+  const handleLogout = async () => {
+    setMobileMenuOpen(false);
+    await signOutAccount();
+  };
+
   if (!isAuthenticated) {
     return (
       <>
@@ -55,7 +59,6 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // Όταν ο ρόλος είναι Προσωπικό ('staff'), εμφανίζεται απευθείας το Staff Portal
   if (authRole === 'staff') {
     return (
       <>
@@ -100,7 +103,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      {/* MOBILE DRAWER (Όλες οι καρτέλες & ενέργειες σε κινητό) */}
+      {/* MOBILE DRAWER */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
@@ -193,11 +196,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               </div>
               <button
                 type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  setIsAuthenticated(false);
-                  notify('Αποσυνδεθήκατε με επιτυχία.');
-                }}
+                onClick={handleLogout}
                 className="w-full py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 font-bold text-xs border border-rose-500/30 flex items-center justify-center gap-1.5"
               >
                 <LogOut className="h-3.5 w-3.5" />
@@ -208,7 +207,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      {/* ΑΡΙΣΤΕΡΟ SIDEBAR (DESKTOP - ΑΝΕΠΑΦΟ) */}
+      {/* ΑΡΙΣΤΕΡΟ SIDEBAR (DESKTOP) */}
       <aside className="hidden lg:flex w-64 flex-col border-r border-slate-800/80 bg-slate-900/95 shrink-0">
         <div className="p-5 border-b border-slate-800 flex items-center gap-3">
           <div className="h-10 w-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-cyan-500 flex items-center justify-center shadow-md">
@@ -261,7 +260,6 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             );
           })}
 
-          {/* Γρήγορη μετάβαση στο Staff Portal */}
           <div className="pt-2 mt-2 border-t border-slate-800/80">
             <button
               type="button"
@@ -283,10 +281,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             <strong className="text-emerald-400">{authRole === 'owner' ? '👑 Διαχειριστής' : '📱 Προσωπικό'}</strong>
           </div>
           <button
-            onClick={() => {
-              setIsAuthenticated(false);
-              notify('Αποσυνδεθήκατε με επιτυχία.');
-            }}
+            onClick={handleLogout}
             className="w-full py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 font-bold text-xs border border-rose-500/30 flex items-center justify-center gap-1.5"
           >
             <LogOut className="h-3.5 w-3.5" />
