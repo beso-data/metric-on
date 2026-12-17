@@ -12,7 +12,6 @@ import {
   RefreshCw,
   Send,
   Coffee,
-  Sliders,
   Bell,
   Check,
   Trash2,
@@ -29,6 +28,10 @@ export default function DashboardView() {
     totalTurnover,
     zPrintedCash,
     posCards,
+    efoodSales,
+    woltSales,
+    boxSales,
+    platformCommissions,
     setOwnerTab,
     notify,
     employerConfig,
@@ -47,7 +50,6 @@ export default function DashboardView() {
   } = useMetric();
 
   const [timeframe, setTimeframe] = useState<'today' | 'week' | 'month'>('today');
-  const [coffeePriceIncrease, setCoffeePriceIncrease] = useState(0.20);
   const [showHourlyDetails, setShowHourlyDetails] = useState(false);
 
   const timeframeMultiplier = timeframe === 'today' ? 1 : timeframe === 'week' ? 7 : 30;
@@ -65,7 +67,6 @@ export default function DashboardView() {
     .filter((p) => p.isCoffee)
     .reduce((acc, p) => acc + (Number(p.qty) || 0), 0);
 
-  const estimatedExtraProfit = +(soldCoffeeUnits * coffeePriceIncrease * timeframeMultiplier).toFixed(2);
   const drawerCashDisplay = +(Number(zPrintedCash) || 0).toFixed(2);
   const safeBoxDisplay = +(Number(safeBoxBalance) || 0).toFixed(2);
   const bankDisplay = +(Number(bankBalance) || 0).toFixed(2);
@@ -89,6 +90,33 @@ export default function DashboardView() {
       : primePct <= 70
       ? { label: 'Σε Προσοχή', color: 'text-amber-400', bg: 'bg-amber-500/10 border-amber-500/30' }
       : { label: 'Υψηλό Κόστος', color: 'text-rose-400', bg: 'bg-rose-500/10 border-rose-500/30' };
+
+  const revenueChannels = [
+    {
+      label: 'Κάρτες POS',
+      value: +(Number(posCards || 0) * timeframeMultiplier).toFixed(2),
+      color: 'bg-sky-400',
+    },
+    {
+      label: 'Μετρητά Ζ',
+      value: +(Number(zPrintedCash || 0) * timeframeMultiplier).toFixed(2),
+      color: 'bg-emerald-400',
+    },
+    {
+      label: 'Delivery (efood / Wolt / Box)',
+      value: +(
+        (Number(efoodSales || 0) + Number(woltSales || 0) + Number(boxSales || 0)) *
+        timeframeMultiplier
+      ).toFixed(2),
+      color: 'bg-amber-400',
+    },
+  ];
+
+  const totalDeliveryComm = +(
+    (Number(platformCommissions?.efoodCommission || 0) +
+      Number(platformCommissions?.woltCommission || 0)) *
+    timeframeMultiplier
+  ).toFixed(2);
 
   const handleRefreshDashboard = () => {
     notify('🔄 Τα δεδομένα του ταμπλό ανανεώθηκαν επιτυχώς!');
@@ -248,7 +276,6 @@ export default function DashboardView() {
               </span>
             </div>
 
-            {/* Mini Visual Trend Sparkline */}
             <svg viewBox="0 0 80 28" className="w-20 h-7 overflow-visible shrink-0">
               <polyline
                 fill="none"
@@ -331,9 +358,9 @@ export default function DashboardView() {
         </div>
       </div>
 
-      {/* Modular Operational Grid (4 Color-Coded Modules) */}
+      {/* Modular Operational Grid (4 Modules) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Module 1: Break-Even & Monthly Target (Teal Header) */}
+        {/* Module 1: Break-Even & Monthly Target */}
         <div
           onClick={() => setOwnerTab('invoices')}
           className="rounded-2xl bg-slate-900 border border-slate-800 hover:border-teal-500/40 transition cursor-pointer overflow-hidden flex flex-col justify-between"
@@ -380,7 +407,7 @@ export default function DashboardView() {
           </div>
         </div>
 
-        {/* Module 2: Coffee Calibration & Anti-Theft (Amber Header) */}
+        {/* Module 2: Coffee Calibration & Anti-Theft */}
         <div className="rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden flex flex-col justify-between">
           <div className="px-5 py-3.5 bg-amber-500/10 border-b border-amber-500/20 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
@@ -400,7 +427,6 @@ export default function DashboardView() {
               <span className="font-black text-white text-sm">{soldCoffeeUnits} καφέδες</span>
             </div>
 
-            {/* Visual Comparison Bars */}
             <div className="space-y-2.5 text-xs">
               <div>
                 <div className="flex justify-between text-[11px] mb-1">
@@ -435,7 +461,7 @@ export default function DashboardView() {
           </div>
         </div>
 
-        {/* Module 3: Cash & Liquidity Overview (Blue Header) */}
+        {/* Module 3: Cash & Liquidity Overview */}
         <div className="rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden flex flex-col justify-between">
           <div className="px-5 py-3.5 bg-sky-500/10 border-b border-sky-500/20 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
@@ -499,43 +525,53 @@ export default function DashboardView() {
           </div>
         </div>
 
-        {/* Module 4: Quick Profitability Simulator (Purple Header) */}
-        <div className="rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden flex flex-col justify-between">
-          <div className="px-5 py-3.5 bg-purple-500/10 border-b border-purple-500/20 flex items-center justify-between">
+        {/* Module 4: Revenue Mix & Delivery Commissions */}
+        <div
+          onClick={() => setOwnerTab('sales')}
+          className="rounded-2xl bg-slate-900 border border-slate-800 hover:border-emerald-500/40 transition cursor-pointer overflow-hidden flex flex-col justify-between"
+        >
+          <div className="px-5 py-3.5 bg-emerald-500/10 border-b border-emerald-500/20 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <Sliders className="h-4 w-4 text-purple-400" />
-              <h3 className="text-xs font-extrabold uppercase tracking-wider text-purple-200">
-                Προσομοιωτής Τιμής Καφέ
+              <TrendingUp className="h-4 w-4 text-emerald-400" />
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-emerald-200">
+                Κατανομή Τζίρου & Delivery
               </h3>
             </div>
-            <span className="text-[11px] font-bold text-purple-300">What-If</span>
+            <span className="text-[11px] font-bold text-emerald-300">
+              {timeframeLabel}
+            </span>
           </div>
 
           <div className="p-5 flex flex-col justify-between gap-4 flex-1">
             <div className="space-y-2.5">
-              <div className="flex justify-between items-center text-xs">
-                <span className="text-slate-400">Προσαύξηση ανά ρόφημα</span>
-                <span className="px-2.5 py-0.5 rounded-lg bg-purple-500/15 text-purple-300 font-extrabold border border-purple-500/30">
-                  +{coffeePriceIncrease.toFixed(2)} €
-                </span>
-              </div>
-              <input
-                type="range"
-                min="0.05"
-                max="0.50"
-                step="0.05"
-                value={coffeePriceIncrease}
-                onChange={(e) => setCoffeePriceIncrease(parseFloat(e.target.value) || 0)}
-                className="w-full accent-purple-400 cursor-pointer"
-              />
+              {revenueChannels.map((ch) => {
+                const pct = periodTurnover > 0 ? Math.round((ch.value / periodTurnover) * 100) : 0;
+                return (
+                  <div key={ch.label} className="space-y-1">
+                    <div className="flex justify-between items-center text-xs">
+                      <span className="text-slate-300 font-medium">{ch.label}</span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] text-slate-500">{pct}%</span>
+                        <span className="font-bold text-white">{ch.value.toLocaleString()} €</span>
+                      </div>
+                    </div>
+                    <div className="w-full h-1.5 rounded-full bg-slate-950 overflow-hidden">
+                      <div
+                        className={`h-full rounded-full ${ch.color} transition-all`}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
             </div>
 
             <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between">
               <span className="text-xs text-slate-300 font-semibold">
-                Εκτιμώμενο Όφελος ({timeframeLabel})
+                Προμήθειες Delivery ({timeframeLabel})
               </span>
-              <span className="text-lg font-black text-emerald-400">
-                +{estimatedExtraProfit.toLocaleString()} €
+              <span className="text-lg font-black text-amber-400">
+                -{totalDeliveryComm.toLocaleString()} €
               </span>
             </div>
           </div>
@@ -601,7 +637,7 @@ export default function DashboardView() {
         </button>
       </div>
 
-      {/* Collapsible Detailed Hourly Chart (keeps main screen clutter-free) */}
+      {/* Collapsible Detailed Hourly Chart */}
       <div className="rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden">
         <button
           type="button"

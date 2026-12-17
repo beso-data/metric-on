@@ -5,7 +5,7 @@ import React, { useState, useMemo } from 'react';
 import { useMetric } from '@/app/context/MetricContext';
 import {
   FileText, Plus, Trash2, Edit3, X, Search,
-  Landmark, Layers, Download, Calculator
+  Landmark, Download, Receipt, CalendarClock
 } from 'lucide-react';
 
 interface ManagedInvoice {
@@ -60,6 +60,7 @@ export default function InvoicesView() {
   }, [invoices]);
 
   const [fixedList, setFixedList] = useState<FixedExpenseItem[]>([]);
+  const [activeSection, setActiveSection] = useState<'invoices' | 'fixed'>('invoices');
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'Pending' | 'Paid'>('ALL');
@@ -262,7 +263,7 @@ export default function InvoicesView() {
     a.download = `Anafora_Logistiriou_${employerConfig?.afm || 'workspace'}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    notify('📥 Κατέβηκε η αναφορά λογιστηρίου (.csv)!');
+    notify('Κατέβηκε η αναφορά λογιστηρίου (.csv).');
   };
 
   const handleOpenNewInvoice = () => {
@@ -298,7 +299,7 @@ export default function InvoicesView() {
   const handleSaveInvoice = (e: React.FormEvent) => {
     e.preventDefault();
     if (!invCode.trim() || !invSupplier.trim()) {
-      notify('⚠️ Συμπληρώστε αριθμό παραστατικού και προμηθευτή.');
+      notify('Συμπληρώστε αριθμό παραστατικού και προμηθευτή.');
       return;
     }
 
@@ -321,10 +322,10 @@ export default function InvoicesView() {
           item.id === editingInvoiceOriginalId ? updatedRecord : item
         )
       );
-      notify(`✔ Το τιμολόγιο ${updatedRecord.id} ενημερώθηκε επιτυχώς!`);
+      notify(`Το τιμολόγιο ${updatedRecord.id} ενημερώθηκε.`);
     } else {
       setInvoices([updatedRecord, ...normalizedInvoices]);
-      notify(`✔ Το τιμολόγιο ${updatedRecord.id} καταχωρήθηκε επιτυχώς!`);
+      notify(`Το τιμολόγιο ${updatedRecord.id} καταχωρήθηκε.`);
     }
 
     setShowInvoiceModal(false);
@@ -337,8 +338,8 @@ export default function InvoicesView() {
         const nextStatus: 'Pending' | 'Paid' = i.status === 'Pending' ? 'Paid' : 'Pending';
         notify(
           nextStatus === 'Paid'
-            ? `✔ Το τιμολόγιο ${id} σημειώθηκε ως Εξοφλημένο!`
-            : `ℹ Το τιμολόγιο ${id} επέστρεψε σε εκκρεμότητα (Pending).`
+            ? `Το τιμολόγιο ${id} εξοφλήθηκε.`
+            : `Το τιμολόγιο ${id} τέθηκε σε εκκρεμότητα.`
         );
         return { ...i, status: nextStatus };
       }
@@ -349,7 +350,7 @@ export default function InvoicesView() {
 
   const handleDeleteInvoice = (id: string) => {
     setInvoices(normalizedInvoices.filter((i) => i.id !== id));
-    notify(`🗑️ Το τιμολόγιο ${id} διαγράφηκε.`);
+    notify(`Το τιμολόγιο ${id} διαγράφηκε.`);
   };
 
   const handleOpenNewFixed = () => {
@@ -379,7 +380,7 @@ export default function InvoicesView() {
   const handleSaveFixedExpense = (e: React.FormEvent) => {
     e.preventDefault();
     if (!fixTitle.trim()) {
-      notify('⚠️ Συμπληρώστε περιγραφή παγίου εξόδου.');
+      notify('Συμπληρώστε περιγραφή παγίου.');
       return;
     }
 
@@ -396,10 +397,11 @@ export default function InvoicesView() {
 
     if (editingFixedId !== null) {
       setFixedList((prev) => prev.map((f) => (f.id === editingFixedId ? payload : f)));
-      notify(`✔ Το πάγιο "${payload.title}" ενημερώθηκε!`);
+      notify(`Το πάγιο "${payload.title}" ενημερώθηκε.`);
     } else {
       setFixedList((prev) => [payload, ...prev]);
-      notify(`✔ Προστέθηκε νέο πάγιο έξοδο: "${payload.title}"!`);
+      setActiveSection('fixed');
+      notify(`Προστέθηκε το πάγιο "${payload.title}".`);
     }
     setShowFixedModal(false);
     setEditingFixedId(null);
@@ -410,7 +412,7 @@ export default function InvoicesView() {
       prev.map((f) => {
         if (f.id === id) {
           const next: 'Pending' | 'Paid' = f.status === 'Pending' ? 'Paid' : 'Pending';
-          notify(next === 'Paid' ? `✔ Εξοφλήθηκε το πάγιο "${f.title}".` : `ℹ Επέστρεψε σε εκκρεμότητα το πάγιο "${f.title}".`);
+          notify(next === 'Paid' ? `Εξοφλήθηκε το πάγιο "${f.title}".` : `Σε εκκρεμότητα το πάγιο "${f.title}".`);
           return { ...f, status: next };
         }
         return f;
@@ -420,29 +422,29 @@ export default function InvoicesView() {
 
   const handleDeleteFixedExpense = (id: number, title: string) => {
     setFixedList((prev) => prev.filter((f) => f.id !== id));
-    notify(`🗑️ Διαγράφηκε το πάγιο "${title}".`);
+    notify(`Διαγράφηκε το πάγιο "${title}".`);
   };
 
-  return (
-    <div className="space-y-6 text-slate-100">
+  const pnlItems = [
+    { label: 'Τζίρος Μήνα', value: `+${metrics.monthlyTurnover.toFixed(2)} €`, tone: 'text-emerald-400' },
+    { label: 'Delivery', value: `-${metrics.estDeliveryCommissionsMonthly.toFixed(2)} €`, tone: 'text-slate-300' },
+    { label: "Α' Ύλες", value: `-${metrics.estCogsMonthly.toFixed(2)} €`, tone: 'text-slate-300' },
+    { label: 'Μισθοδοσία', value: `-${metrics.estPayrollMonthly.toFixed(2)} €`, tone: 'text-slate-300' },
+    { label: 'Πάγια', value: `-${metrics.fixedMonthlyTotal.toFixed(2)} €`, tone: 'text-slate-300' },
+  ];
 
-      {/* Top Header & Primary Actions */}
-      <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-5 shadow-lg">
-        <div className="flex flex-col xl:flex-row items-start xl:items-center justify-between gap-4 border-b border-slate-800 pb-5">
+  return (
+    <div className="space-y-5 text-slate-100">
+
+      {/* Header & Clean Action Bar */}
+      <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800/80 space-y-5">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <FileText className="h-6 w-6 text-emerald-400" />
-              <h2 className="text-xl font-extrabold text-white">
-                Οικονομικά, Τιμολόγια Προμηθευτών & Πάγια Έξοδα
-              </h2>
-              {metrics.totalObligationsOpen > 0 && (
-                <span className="px-2.5 py-0.5 rounded-lg text-[11px] font-extrabold bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                  Ανοιχτές Υποχρεώσεις: {metrics.totalObligationsOpen.toFixed(2)} €
-                </span>
-              )}
-            </div>
-            <p className="text-xs text-slate-400 mt-1">
-              Διαχείριση παραστατικών, μηνιαίων παγίων, συνοπτικού μηνιαίου P&L και εξαγωγή αναφοράς για τον λογιστή.
+            <h2 className="text-lg font-extrabold text-white tracking-tight">
+              Οικονομικά & Πάγια
+            </h2>
+            <p className="text-xs text-slate-400 mt-0.5">
+              Τιμολόγια προμηθευτών, μηνιαία πάγια και μηνιαία εικόνα κερδοφορίας.
             </p>
           </div>
 
@@ -450,126 +452,91 @@ export default function InvoicesView() {
             <button
               type="button"
               onClick={handleExportAccountantCsv}
-              className="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-purple-300 border border-purple-500/30 font-extrabold text-xs flex items-center gap-1.5 transition"
+              className="px-3 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-slate-200 border border-slate-700/70 font-semibold text-xs inline-flex items-center gap-1.5 transition"
             >
-              <Download className="h-4 w-4 text-purple-400" />
-              <span>Εξαγωγή Λογιστηρίου (.csv)</span>
+              <Download className="h-3.5 w-3.5 text-slate-400" />
+              <span>CSV Λογιστηρίου</span>
             </button>
 
             <button
               type="button"
               onClick={handleOpenNewFixed}
-              className="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-blue-300 border border-blue-500/30 font-extrabold text-xs flex items-center gap-1.5 transition"
+              className="px-3 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-slate-200 border border-slate-700/70 font-semibold text-xs inline-flex items-center gap-1.5 transition"
             >
-              <Landmark className="h-4 w-4 text-blue-400" />
-              <span>+ Νέο Πάγιο Έξοδο</span>
+              <Plus className="h-3.5 w-3.5 text-slate-400" />
+              <span>Νέο Πάγιο</span>
             </button>
 
             <button
               type="button"
               onClick={handleOpenNewInvoice}
-              className="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 shadow-lg shadow-emerald-500/10 transition"
+              className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs inline-flex items-center gap-1.5 transition"
             >
-              <Plus className="h-4 w-4" />
-              <span>+ Καταχώρηση Τιμολογίου</span>
+              <Plus className="h-3.5 w-3.5" />
+              <span>Νέο Τιμολόγιο</span>
             </button>
           </div>
         </div>
 
-        {/* 4 Financial KPI Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-1">
-            <span className="text-xs text-slate-400 block">Ανοιχτά Τιμολόγια Προμηθευτών</span>
-            <p className="text-2xl font-black text-amber-400">{metrics.pendingInvoicesAmount.toFixed(2)} €</p>
-            <span className="text-[10px] text-emerald-400 block">
-              Εξοφλημένα τιμολόγια: {metrics.paidInvoicesAmount.toFixed(2)} €
-            </span>
-          </div>
-
-          <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-1">
-            <span className="text-xs text-slate-400 block">Μηνιαία Πάγια Λειτουργίας</span>
-            <p className="text-2xl font-black text-white">{metrics.fixedMonthlyTotal.toFixed(2)} €</p>
-            <span className="text-[10px] text-amber-400 block">
-              Ανεξόφλητα πάγια μήνα: {metrics.fixedPendingTotal.toFixed(2)} €
-            </span>
-          </div>
-
-          <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-1">
-            <span className="text-xs text-slate-400 block">Συνολικές Ανοιχτές Οφειλές</span>
-            <p className="text-2xl font-black text-red-400">{metrics.totalObligationsOpen.toFixed(2)} €</p>
-            <span className="text-[10px] text-slate-500 block">
-              Τιμολόγια + Εκκρεμή Πάγια Έξοδα
-            </span>
-          </div>
-
-          <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-1">
-            <span className="text-xs text-slate-400 block">Εκτιμώμενος ΦΠΑ Εισροών</span>
-            <p className="text-2xl font-black text-blue-400">{metrics.totalInputVat.toFixed(2)} €</p>
-            <span className="text-[10px] text-slate-500 block">
-              Συμψηφιστέος ΦΠΑ από παραστατικά & πάγια
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Μηνιαία Σύνοψη P&L */}
-      <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4 shadow-lg">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
-          <div>
-            <h3 className="text-base font-extrabold text-white flex items-center gap-2">
-              <Calculator className="h-4 w-4 text-emerald-400" />
-              <span>Συνοπτική Μηνιαία Εικόνα Αποτελεσμάτων (P&L)</span>
-            </h3>
-            <p className="text-[11px] text-slate-400">
-              Μηνιαία σύνοψη εσόδων και βασικών εξόδων λειτουργίας.
+        {/* 4 Minimal KPIs */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="p-4 rounded-xl bg-slate-950/70 border border-slate-800/80">
+            <span className="text-[11px] font-medium text-slate-400 block">Ανοιχτά Τιμολόγια</span>
+            <p className="text-xl font-black text-white mt-1 font-mono">
+              {metrics.pendingInvoicesAmount.toFixed(2)} €
             </p>
+            <span className="text-[11px] text-slate-500 block mt-0.5">
+              Εξοφλημένα: {metrics.paidInvoicesAmount.toFixed(2)} €
+            </span>
           </div>
-          <span className="text-xs font-mono font-bold text-slate-400">
-            Τρέχων Μήνας
-          </span>
+
+          <div className="p-4 rounded-xl bg-slate-950/70 border border-slate-800/80">
+            <span className="text-[11px] font-medium text-slate-400 block">Μηνιαία Πάγια</span>
+            <p className="text-xl font-black text-white mt-1 font-mono">
+              {metrics.fixedMonthlyTotal.toFixed(2)} €
+            </p>
+            <span className="text-[11px] text-slate-500 block mt-0.5">
+              Εκκρεμή: {metrics.fixedPendingTotal.toFixed(2)} €
+            </span>
+          </div>
+
+          <div className="p-4 rounded-xl bg-slate-950/70 border border-slate-800/80">
+            <span className="text-[11px] font-medium text-slate-400 block">Συνολικές Οφειλές</span>
+            <p className={`text-xl font-black mt-1 font-mono ${metrics.totalObligationsOpen > 0 ? 'text-amber-400' : 'text-white'}`}>
+              {metrics.totalObligationsOpen.toFixed(2)} €
+            </p>
+            <span className="text-[11px] text-slate-500 block mt-0.5">
+              Τιμολόγια & πάγια σε εκκρεμότητα
+            </span>
+          </div>
+
+          <div className="p-4 rounded-xl bg-slate-950/70 border border-slate-800/80">
+            <span className="text-[11px] font-medium text-slate-400 block">ΦΠΑ Εισροών</span>
+            <p className="text-xl font-black text-white mt-1 font-mono">
+              {metrics.totalInputVat.toFixed(2)} €
+            </p>
+            <span className="text-[11px] text-slate-500 block mt-0.5">
+              Εκτίμηση τρέχοντος μήνα
+            </span>
+          </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs font-mono">
-          <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800">
-            <span className="text-[10px] text-slate-400 font-sans block">Τζίρος Μήνα</span>
-            <span className="text-sm font-black text-emerald-400 mt-0.5 block">
-              +{metrics.monthlyTurnover.toFixed(2)} €
-            </span>
+        {/* Clean P&L Strip */}
+        <div className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800/80 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-mono">
+            {pnlItems.map((item) => (
+              <div key={item.label} className="flex items-center gap-1.5">
+                <span className="text-slate-400 font-sans text-[11px]">{item.label}:</span>
+                <span className={`font-bold ${item.tone}`}>{item.value}</span>
+              </div>
+            ))}
           </div>
 
-          <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800">
-            <span className="text-[10px] text-slate-400 font-sans block">Προμήθειες Delivery</span>
-            <span className="text-sm font-bold text-amber-400 mt-0.5 block">
-              -{metrics.estDeliveryCommissionsMonthly.toFixed(2)} €
-            </span>
-          </div>
-
-          <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800">
-            <span className="text-[10px] text-slate-400 font-sans block">Κόστος Α’ Υλών</span>
-            <span className="text-sm font-bold text-amber-400 mt-0.5 block">
-              -{metrics.estCogsMonthly.toFixed(2)} €
-            </span>
-          </div>
-
-          <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800">
-            <span className="text-[10px] text-slate-400 font-sans block">Μισθοδοσία & Εισφορές</span>
-            <span className="text-sm font-bold text-amber-400 mt-0.5 block">
-              -{metrics.estPayrollMonthly.toFixed(2)} €
-            </span>
-          </div>
-
-          <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800">
-            <span className="text-[10px] text-slate-400 font-sans block">Πάγια Μήνα</span>
-            <span className="text-sm font-bold text-amber-400 mt-0.5 block">
-              -{metrics.fixedMonthlyTotal.toFixed(2)} €
-            </span>
-          </div>
-
-          <div className="p-3.5 rounded-xl bg-slate-950 border border-emerald-500/30">
-            <span className="text-[10px] text-slate-300 font-sans font-bold block">Καθαρό Αποτέλεσμα</span>
+          <div className="flex items-center justify-between xl:justify-end gap-2 pt-2 xl:pt-0 border-t xl:border-t-0 border-slate-800/80 font-mono">
+            <span className="text-[11px] font-sans text-slate-400">Καθαρό Μήνα:</span>
             <span
-              className={`text-sm font-black mt-0.5 block ${
-                metrics.netMonthlyResult >= 0 ? 'text-emerald-400' : 'text-red-400'
+              className={`text-sm font-black ${
+                metrics.netMonthlyResult >= 0 ? 'text-emerald-400' : 'text-rose-400'
               }`}
             >
               {metrics.netMonthlyResult >= 0 ? '+' : ''}
@@ -579,294 +546,309 @@ export default function InvoicesView() {
         </div>
       </div>
 
-      {/* Section 1: Suppliers Invoices Table */}
-      <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4 shadow-lg">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-800 pb-4">
-          <div>
-            <h3 className="text-base font-extrabold text-white flex items-center gap-2">
-              <Layers className="h-4 w-4 text-emerald-400" />
-              <span>1. Παραστατικά & Τιμολόγια Προμηθευτών ({filteredInvoices.length})</span>
-            </h3>
-          </div>
+      {/* Sub-Tabs Switcher */}
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setActiveSection('invoices')}
+          className={`px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-2 border transition ${
+            activeSection === 'invoices'
+              ? 'bg-emerald-500 text-slate-950 border-emerald-400'
+              : 'bg-slate-900/80 text-slate-300 border-slate-800 hover:text-white'
+          }`}
+        >
+          <Receipt className="h-3.5 w-3.5" />
+          <span>Τιμολόγια ({normalizedInvoices.length})</span>
+        </button>
 
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <div className="relative">
+        <button
+          type="button"
+          onClick={() => setActiveSection('fixed')}
+          className={`px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-2 border transition ${
+            activeSection === 'fixed'
+              ? 'bg-emerald-500 text-slate-950 border-emerald-400'
+              : 'bg-slate-900/80 text-slate-300 border-slate-800 hover:text-white'
+          }`}
+        >
+          <CalendarClock className="h-3.5 w-3.5" />
+          <span>Μηνιαία Πάγια ({fixedList.length})</span>
+        </button>
+      </div>
+
+      {/* Section 1: Suppliers Invoices */}
+      {activeSection === 'invoices' && (
+        <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800/80 space-y-4">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div className="relative flex-1 max-w-sm">
               <Search className="h-3.5 w-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Αναζήτηση ΤΔΑ ή προμηθευτή..."
-                className="pl-8 pr-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-emerald-500 focus:outline-none"
+                placeholder="Αναζήτηση παραστατικού ή προμηθευτή..."
+                className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:border-emerald-500/60 focus:outline-none"
               />
             </div>
 
-            <select
-              value={categoryFilter}
-              onChange={(e) => setCategoryFilter(e.target.value)}
-              className="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 font-bold focus:outline-none"
-            >
-              <option value="ALL">Όλες οι Κατηγορίες</option>
-              <option value="Πρώτες Ύλες & Καφέδες">Πρώτες Ύλες & Καφέδες</option>
-              <option value="Συσκευασία & Αναλώσιμα">Συσκευασία & Αναλώσιμα</option>
-              <option value="Εξοπλισμός & Συντήρηση">Εξοπλισμός & Συντήρηση</option>
-              <option value="Λοιπά Τιμολόγια">Λοιπά Τιμολόγια</option>
-            </select>
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <select
+                value={categoryFilter}
+                onChange={(e) => setCategoryFilter(e.target.value)}
+                className="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-300 focus:outline-none"
+              >
+                <option value="ALL">Όλες οι κατηγορίες</option>
+                <option value="Πρώτες Ύλες & Καφέδες">Πρώτες Ύλες & Καφέδες</option>
+                <option value="Συσκευασία & Αναλώσιμα">Συσκευασία & Αναλώσιμα</option>
+                <option value="Εξοπλισμός & Συντήρηση">Εξοπλισμός & Συντήρηση</option>
+                <option value="Λοιπά Τιμολόγια">Λοιπά Τιμολόγια</option>
+              </select>
 
-            <div className="flex bg-slate-950 p-1 rounded-xl border border-slate-800 gap-1">
-              {(['ALL', 'Pending', 'Paid'] as const).map((st) => (
-                <button
-                  key={st}
-                  type="button"
-                  onClick={() => setStatusFilter(st)}
-                  className={`px-2.5 py-1 rounded-lg font-bold text-[11px] transition ${
-                    statusFilter === st
-                      ? 'bg-emerald-500 text-slate-950'
-                      : 'text-slate-400 hover:text-white'
-                  }`}
-                >
-                  {st === 'ALL' ? 'Όλα' : st === 'Pending' ? 'Εκκρεμεί' : 'Εξοφλημένα'}
-                </button>
-              ))}
+              <div className="flex bg-slate-950 p-1 rounded-xl border border-slate-800 gap-1">
+                {(['ALL', 'Pending', 'Paid'] as const).map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => setStatusFilter(st)}
+                    className={`px-2.5 py-1 rounded-lg font-semibold text-[11px] transition ${
+                      statusFilter === st
+                        ? 'bg-slate-800 text-white'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    {st === 'ALL' ? 'Όλα' : st === 'Pending' ? 'Εκκρεμεί' : 'Εξοφλημένα'}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
-        </div>
 
-        <div className="bg-slate-950 border border-slate-800 rounded-2xl overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-900 text-slate-400 border-b border-slate-800 text-[11px]">
-              <tr>
-                <th className="p-3.5">Παραστατικό</th>
-                <th className="p-3.5">Προμηθευτής & Κατηγορία</th>
-                <th className="p-3.5">Ημερομηνία / Λήξη</th>
-                <th className="p-3.5">Τρόπος</th>
-                <th className="p-3.5 text-right">ΦΠΑ</th>
-                <th className="p-3.5 text-right">Ποσό (Gross)</th>
-                <th className="p-3.5 text-center">Κατάσταση</th>
-                <th className="p-3.5 text-right">Έλεγχος & Ενέργειες</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-800/60">
-              {filteredInvoices.length === 0 ? (
+          <div className="bg-slate-950/70 border border-slate-800/80 rounded-xl overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-900/70 text-slate-400 border-b border-slate-800 text-[11px]">
                 <tr>
-                  <td colSpan={8} className="p-6 text-center text-slate-500">
-                    Δεν υπάρχουν καταχωρημένα τιμολόγια ακόμα.
-                  </td>
+                  <th className="p-3">Παραστατικό</th>
+                  <th className="p-3">Προμηθευτής</th>
+                  <th className="p-3">Ημερομηνία</th>
+                  <th className="p-3">Τρόπος</th>
+                  <th className="p-3 text-right">ΦΠΑ</th>
+                  <th className="p-3 text-right">Ποσό</th>
+                  <th className="p-3 text-center">Κατάσταση</th>
+                  <th className="p-3 text-right">Ενέργειες</th>
                 </tr>
-              ) : (
-                filteredInvoices.map((inv) => (
-                  <tr key={inv.id} className="hover:bg-slate-900/40 transition">
-                    <td className="p-3.5 font-mono font-bold text-white">
-                      <span>{inv.id}</span>
-                      {inv.notes && (
-                        <span className="text-[10px] text-slate-500 font-sans block truncate max-w-[140px]">
-                          {inv.notes}
-                        </span>
-                      )}
-                    </td>
-                    <td className="p-3.5">
-                      <span className="text-slate-200 font-bold block">{inv.supplier}</span>
-                      <span className="text-[10px] text-slate-500">{inv.category}</span>
-                    </td>
-                    <td className="p-3.5 font-mono text-slate-400">
-                      <span className="block">Έκδοση: {inv.date}</span>
-                      {inv.dueDate && (
-                        <span className="text-[10px] text-amber-400/90 block">Λήξη: {inv.dueDate}</span>
-                      )}
-                    </td>
-                    <td className="p-3.5 text-slate-300">{inv.paymentMethod}</td>
-                    <td className="p-3.5 font-mono text-right text-blue-400">{(inv.vat || 0).toFixed(2)} €</td>
-                    <td className="p-3.5 font-mono font-black text-right text-emerald-400 text-sm">
-                      {inv.amount.toFixed(2)} €
-                    </td>
-                    <td className="p-3.5 text-center">
-                      <span
-                        className={`px-2.5 py-1 rounded-lg text-[10px] font-extrabold border ${
-                          inv.status === 'Paid'
-                            ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
-                            : 'bg-amber-500/10 text-amber-400 border-amber-500/30'
-                        }`}
-                      >
-                        {inv.status === 'Paid' ? 'Εξοφλημένο' : 'Εκκρεμεί'}
-                      </span>
-                    </td>
-                    <td className="p-3.5 text-right space-x-1.5 whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={() => handleToggleInvoiceStatus(inv.id)}
-                        className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition border ${
-                          inv.status === 'Paid'
-                            ? 'bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 border-amber-500/30'
-                            : 'bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 border-emerald-500/30'
-                        }`}
-                      >
-                        {inv.status === 'Paid' ? 'Ακύρωση Πληρωμής' : 'Εξόφληση'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleOpenEditInvoice(inv)}
-                        className="p-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white border border-slate-700 transition inline-flex items-center"
-                      >
-                        <Edit3 className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteInvoice(inv.id)}
-                        className="p-1.5 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500/20 border border-red-500/25 transition inline-flex items-center"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+              </thead>
+              <tbody className="divide-y divide-slate-800/60">
+                {filteredInvoices.length === 0 ? (
+                  <tr>
+                    <td colSpan={8} className="p-8 text-center text-slate-500">
+                      Δεν υπάρχουν τιμολόγια. Πατήστε «Νέο Τιμολόγιο» για να προσθέσετε.
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                ) : (
+                  filteredInvoices.map((inv) => (
+                    <tr key={inv.id} className="hover:bg-slate-900/40 transition">
+                      <td className="p-3 font-mono font-bold text-white">
+                        <span>{inv.id}</span>
+                        {inv.notes && (
+                          <span className="text-[10px] text-slate-500 font-sans block truncate max-w-[150px]">
+                            {inv.notes}
+                          </span>
+                        )}
+                      </td>
+                      <td className="p-3">
+                        <span className="text-slate-200 font-semibold block">{inv.supplier}</span>
+                        <span className="text-[10px] text-slate-500">{inv.category}</span>
+                      </td>
+                      <td className="p-3 font-mono text-slate-400">
+                        <span className="block">{inv.date}</span>
+                        {inv.dueDate && (
+                          <span className="text-[10px] text-slate-500 block">Λήξη: {inv.dueDate}</span>
+                        )}
+                      </td>
+                      <td className="p-3 text-slate-300">{inv.paymentMethod}</td>
+                      <td className="p-3 font-mono text-right text-slate-400">{(inv.vat || 0).toFixed(2)} €</td>
+                      <td className="p-3 font-mono font-bold text-right text-white">
+                        {inv.amount.toFixed(2)} €
+                      </td>
+                      <td className="p-3 text-center">
+                        <span
+                          className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${
+                            inv.status === 'Paid'
+                              ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25'
+                              : 'bg-amber-500/10 text-amber-400 border-amber-500/25'
+                          }`}
+                        >
+                          {inv.status === 'Paid' ? 'Εξοφλημένο' : 'Εκκρεμεί'}
+                        </span>
+                      </td>
+                      <td className="p-3 text-right space-x-1.5 whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleInvoiceStatus(inv.id)}
+                          className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800/80 hover:bg-slate-800 text-slate-200 border border-slate-700/70 transition"
+                        >
+                          {inv.status === 'Paid' ? 'Εκκρεμές' : 'Εξόφληση'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEditInvoice(inv)}
+                          className="p-1.5 rounded-lg bg-slate-800/80 text-slate-300 hover:text-white border border-slate-700/70 transition inline-flex items-center"
+                        >
+                          <Edit3 className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteInvoice(inv.id)}
+                          className="p-1.5 rounded-lg bg-slate-800/80 text-slate-400 hover:text-rose-400 border border-slate-700/70 transition inline-flex items-center"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Section 2: Monthly Fixed Costs */}
-      <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4 shadow-lg">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
-          <div>
-            <h3 className="text-base font-extrabold text-white flex items-center gap-2">
-              <Landmark className="h-4 w-4 text-blue-400" />
-              <span>2. Μηνιαία Πάγια Λειτουργικά Έξοδα ({fixedList.length} πάγια)</span>
-            </h3>
+      {activeSection === 'fixed' && (
+        <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800/80 space-y-4">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-slate-300">
+              Σύνολο Μηνιαίων Παγίων
+            </span>
+            <span className="text-sm font-mono font-black text-white">
+              {metrics.fixedMonthlyTotal.toFixed(2)} €
+            </span>
           </div>
-          <span className="text-xs font-mono font-bold text-blue-300 bg-blue-500/10 px-3 py-1.5 rounded-xl border border-blue-500/30">
-            Σύνολο Παγίων Μήνα: {metrics.fixedMonthlyTotal.toFixed(2)} €
-          </span>
-        </div>
 
-        <div className="bg-slate-950 border border-slate-800 rounded-2xl overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-900 text-slate-400 border-b border-slate-800 text-[11px]">
-              <tr>
-                <th className="p-3.5">Περιγραφή Παγίου</th>
-                <th className="p-3.5">Κατηγορία</th>
-                <th className="p-3.5 text-center">Ημ. Μήνα</th>
-                <th className="p-3.5">Τρόπος</th>
-                <th className="p-3.5 text-right">Ποσό</th>
-                <th className="p-3.5 text-center">Κατάσταση</th>
-                <th className="p-3.5 text-right">Έλεγχος & Ενέργειες</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-800/60">
-              {fixedList.length === 0 ? (
+          <div className="bg-slate-950/70 border border-slate-800/80 rounded-xl overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-900/70 text-slate-400 border-b border-slate-800 text-[11px]">
                 <tr>
-                  <td colSpan={7} className="p-6 text-center text-slate-500">
-                    Δεν υπάρχουν καταχωρημένα πάγια έξοδα ακόμα.
-                  </td>
+                  <th className="p-3">Περιγραφή</th>
+                  <th className="p-3">Κατηγορία</th>
+                  <th className="p-3 text-center">Ημέρα</th>
+                  <th className="p-3">Τρόπος</th>
+                  <th className="p-3 text-right">Ποσό</th>
+                  <th className="p-3 text-center">Κατάσταση</th>
+                  <th className="p-3 text-right">Ενέργειες</th>
                 </tr>
-              ) : (
-                fixedList.map((fix) => (
-                  <tr key={fix.id} className="hover:bg-slate-900/40 transition">
-                    <td className="p-3.5 font-bold text-white">{fix.title}</td>
-                    <td className="p-3.5 text-slate-400">{fix.category}</td>
-                    <td className="p-3.5 text-center font-mono text-slate-300">Κάθε {fix.billingDay}η</td>
-                    <td className="p-3.5 text-slate-300">{fix.paymentMethod}</td>
-                    <td className="p-3.5 font-mono font-black text-right text-white">{fix.amount.toFixed(2)} €</td>
-                    <td className="p-3.5 text-center">
-                      <span
-                        className={`px-2.5 py-1 rounded-lg text-[10px] font-extrabold border ${
-                          fix.status === 'Paid'
-                            ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
-                            : 'bg-amber-500/10 text-amber-400 border-amber-500/30'
-                        }`}
-                      >
-                        {fix.status === 'Paid' ? 'Εξοφλημένο' : 'Εκκρεμεί'}
-                      </span>
-                    </td>
-                    <td className="p-3.5 text-right space-x-1.5 whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={() => handleToggleFixedStatus(fix.id)}
-                        className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition border ${
-                          fix.status === 'Paid'
-                            ? 'bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 border-amber-500/30'
-                            : 'bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 border-emerald-500/30'
-                        }`}
-                      >
-                        {fix.status === 'Paid' ? 'Ακύρωση' : 'Εξόφληση'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleOpenEditFixed(fix)}
-                        className="p-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white border border-slate-700 transition inline-flex items-center"
-                      >
-                        <Edit3 className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteFixedExpense(fix.id, fix.title)}
-                        className="p-1.5 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500/20 border border-red-500/25 transition inline-flex items-center"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+              </thead>
+              <tbody className="divide-y divide-slate-800/60">
+                {fixedList.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="p-8 text-center text-slate-500">
+                      Δεν υπάρχουν πάγια έξοδα. Πατήστε «Νέο Πάγιο» για να προσθέσετε.
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                ) : (
+                  fixedList.map((fix) => (
+                    <tr key={fix.id} className="hover:bg-slate-900/40 transition">
+                      <td className="p-3 font-semibold text-white">{fix.title}</td>
+                      <td className="p-3 text-slate-400">{fix.category}</td>
+                      <td className="p-3 text-center font-mono text-slate-300">Κάθε {fix.billingDay}η</td>
+                      <td className="p-3 text-slate-300">{fix.paymentMethod}</td>
+                      <td className="p-3 font-mono font-bold text-right text-white">{fix.amount.toFixed(2)} €</td>
+                      <td className="p-3 text-center">
+                        <span
+                          className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${
+                            fix.status === 'Paid'
+                              ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25'
+                              : 'bg-amber-500/10 text-amber-400 border-amber-500/25'
+                          }`}
+                        >
+                          {fix.status === 'Paid' ? 'Εξοφλημένο' : 'Εκκρεμεί'}
+                        </span>
+                      </td>
+                      <td className="p-3 text-right space-x-1.5 whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleFixedStatus(fix.id)}
+                          className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800/80 hover:bg-slate-800 text-slate-200 border border-slate-700/70 transition"
+                        >
+                          {fix.status === 'Paid' ? 'Εκκρεμές' : 'Εξόφληση'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEditFixed(fix)}
+                          className="p-1.5 rounded-lg bg-slate-800/80 text-slate-300 hover:text-white border border-slate-700/70 transition inline-flex items-center"
+                        >
+                          <Edit3 className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteFixedExpense(fix.id, fix.title)}
+                          className="p-1.5 rounded-lg bg-slate-800/80 text-slate-400 hover:text-rose-400 border border-slate-700/70 transition inline-flex items-center"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Modal 1: Καταχώρηση / Επεξεργασία Τιμολογίου */}
       {showInvoiceModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <form
-            onSubmit={handleSaveInvoice}
-            className="bg-slate-900 border border-slate-800 rounded-2xl p-6 w-full max-w-lg space-y-4 shadow-2xl my-8"
-          >
+<div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+  <form
+    onSubmit={handleSaveFixedExpense}
+    className="bg-slate-900 border border-slate-600/80 rounded-2xl p-6 w-full max-w-sm space-y-4 shadow-2xl"
+  >
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h3 className="text-base font-extrabold text-white flex items-center gap-2">
-                <FileText className="h-5 w-5 text-emerald-400" />
-                <span>
-                  {editingInvoiceOriginalId
-                    ? `Επεξεργασία Τιμολογίου: ${editingInvoiceOriginalId}`
-                    : 'Καταχώρηση Νέου Τιμολογίου'}
-                </span>
-              </h3>
+              <div className="flex items-center gap-2">
+                <FileText className="h-4 w-4 text-emerald-400" />
+                <h3 className="text-sm font-extrabold text-white">
+                  {editingInvoiceOriginalId ? 'Επεξεργασία Τιμολογίου' : 'Νέο Τιμολόγιο'}
+                </h3>
+              </div>
               <button
                 type="button"
                 onClick={() => setShowInvoiceModal(false)}
-                className="text-slate-400 hover:text-white"
+                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4 w-4" />
               </button>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div>
-                <label className="text-slate-400 block mb-1 font-bold">Αριθμός Παραστατικού *</label>
+                <label className="text-slate-300 font-semibold block mb-1">Αρ. Παραστατικού *</label>
                 <input
                   type="text"
                   required
                   value={invCode}
                   onChange={(e) => setInvCode(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white font-mono font-bold"
+                  placeholder="π.χ. ΤΔΑ-104"
+                  className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono focus:border-emerald-500/60 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="text-slate-400 block mb-1 font-bold">Προμηθευτής *</label>
+                <label className="text-slate-300 font-semibold block mb-1">Προμηθευτής *</label>
                 <input
                   type="text"
                   required
                   value={invSupplier}
                   onChange={(e) => setInvSupplier(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white font-bold"
+                  placeholder="Όνομα προμηθευτή"
+                  className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-emerald-500/60 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="text-slate-400 block mb-1">Κατηγορία:</label>
+                <label className="text-slate-300 font-semibold block mb-1">Κατηγορία</label>
                 <select
                   value={invCategory}
                   onChange={(e) => setInvCategory(e.target.value as ManagedInvoice['category'])}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white"
+                  className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 focus:outline-none"
                 >
                   <option value="Πρώτες Ύλες & Καφέδες">Πρώτες Ύλες & Καφέδες</option>
                   <option value="Συσκευασία & Αναλώσιμα">Συσκευασία & Αναλώσιμα</option>
@@ -876,11 +858,11 @@ export default function InvoicesView() {
               </div>
 
               <div>
-                <label className="text-slate-400 block mb-1">Τρόπος Πληρωμής:</label>
+                <label className="text-slate-300 font-semibold block mb-1">Τρόπος Πληρωμής</label>
                 <select
                   value={invPaymentMethod}
                   onChange={(e) => setInvPaymentMethod(e.target.value as ManagedInvoice['paymentMethod'])}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white"
+                  className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 focus:outline-none"
                 >
                   <option value="Τράπεζα">Τράπεζα</option>
                   <option value="Μετρητά">Μετρητά</option>
@@ -890,74 +872,75 @@ export default function InvoicesView() {
               </div>
 
               <div>
-                <label className="text-slate-400 block mb-1 font-bold">Συνολικό Ποσό Gross (€) *</label>
+                <label className="text-slate-300 font-semibold block mb-1">Σύνολο (€) *</label>
                 <input
                   type="number"
                   step="0.01"
                   required
                   value={invAmount}
                   onChange={(e) => setInvAmount(parseFloat(e.target.value) || 0)}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-emerald-500/40 text-emerald-400 font-mono font-bold"
+                  className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono font-bold focus:border-emerald-500/60 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="text-slate-400 block mb-1 font-bold">Ποσό ΦΠΑ (€):</label>
+                <label className="text-slate-300 font-semibold block mb-1">ΦΠΑ (€)</label>
                 <input
                   type="number"
                   step="0.01"
                   value={invVat}
                   onChange={(e) => setInvVat(parseFloat(e.target.value) || 0)}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-blue-400 font-mono"
+                  className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 font-mono focus:border-emerald-500/60 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="text-slate-400 block mb-1">Ημ/νία Λήξης:</label>
+                <label className="text-slate-300 font-semibold block mb-1">Ημερομηνία Λήξης</label>
                 <input
                   type="date"
                   value={invDueDate}
                   onChange={(e) => setInvDueDate(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white font-mono"
+                  className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 font-mono focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="text-slate-400 block mb-1">Κατάσταση:</label>
+                <label className="text-slate-300 font-semibold block mb-1">Κατάσταση</label>
                 <select
                   value={invStatus}
                   onChange={(e) => setInvStatus(e.target.value as 'Pending' | 'Paid')}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white font-bold"
+                  className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 focus:outline-none"
                 >
-                  <option value="Pending">Εκκρεμεί (Pending)</option>
-                  <option value="Paid">Εξοφλημένο (Paid)</option>
+                  <option value="Pending">Εκκρεμεί</option>
+                  <option value="Paid">Εξοφλημένο</option>
                 </select>
               </div>
 
               <div className="sm:col-span-2">
-                <label className="text-slate-400 block mb-1">Σημειώσεις / Περιγραφή:</label>
+                <label className="text-slate-300 font-semibold block mb-1">Σημείωση</label>
                 <input
                   type="text"
                   value={invNotes}
                   onChange={(e) => setInvNotes(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white"
+                  placeholder="Προαιρετική σημείωση"
+                  className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-emerald-500/60 focus:outline-none"
                 />
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-4 border-t border-slate-800">
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">
               <button
                 type="button"
                 onClick={() => setShowInvoiceModal(false)}
-                className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold hover:bg-slate-700 transition"
+                className="px-4 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-slate-300 text-xs font-semibold transition"
               >
                 Ακύρωση
               </button>
               <button
                 type="submit"
-                className="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold shadow transition"
+                className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold transition"
               >
-                {editingInvoiceOriginalId ? 'Αποθήκευση Αλλαγών' : 'Αποθήκευση Τιμολογίου'}
+                Αποθήκευση
               </button>
             </div>
           </form>
@@ -965,114 +948,146 @@ export default function InvoicesView() {
       )}
 
       {/* Modal 2: Καταχώρηση / Επεξεργασία Παγίου Εξόδου */}
+{/* Modal 2: Καταχώρηση / Επεξεργασία Παγίου Εξόδου */}
       {showFixedModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
           <form
             onSubmit={handleSaveFixedExpense}
-            className="bg-slate-900 border border-slate-800 rounded-2xl p-6 w-full max-w-md space-y-4 shadow-2xl"
+            className="relative overflow-hidden bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 border border-slate-700/80 rounded-3xl w-full max-w-md shadow-[0_24px_70px_rgba(0,0,0,0.75)]"
           >
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h3 className="text-base font-extrabold text-white flex items-center gap-2">
-                <Landmark className="h-5 w-5 text-blue-400" />
-                <span>{editingFixedId !== null ? 'Επεξεργασία Παγίου Εξόδου' : 'Νέο Μηνιαίο Πάγιο Έξοδο'}</span>
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowFixedModal(false)}
-                className="text-slate-400 hover:text-white"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
+            {/* Subtle top accent bar */}
+            <div className="h-1 w-full bg-gradient-to-r from-emerald-500 via-teal-400 to-sky-500" />
 
-            <div className="space-y-3 text-xs">
-              <div>
-                <label className="text-slate-400 block mb-1 font-bold">Περιγραφή Παγίου *</label>
-                <input
-                  type="text"
-                  required
-                  value={fixTitle}
-                  onChange={(e) => setFixTitle(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white font-bold"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="text-slate-400 block mb-1">Κατηγορία:</label>
-                  <select
-                    value={fixCategory}
-                    onChange={(e) => setFixCategory(e.target.value as FixedExpenseItem['category'])}
-                    className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white"
-                  >
-                    <option value="Ενοίκιο">Ενοίκιο</option>
-                    <option value="Ενέργεια & Ύδρευση">Ενέργεια & Ύδρευση</option>
-                    <option value="Λογιστήριο & Νομικά">Λογιστήριο & Νομικά</option>
-                    <option value="Τηλεπικοινωνίες & POS">Τηλεπικοινωνίες & POS</option>
-                    <option value="Ασφάλιστρα & Άδειες">Ασφάλιστρα & Άδειες</option>
-                  </select>
+            <div className="p-6 space-y-5">
+              {/* Header */}
+              <div className="flex items-start justify-between gap-3 pb-4 border-b border-slate-800/90">
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+                    <Landmark className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-black text-white tracking-tight">
+                      {editingFixedId !== null ? 'Επεξεργασία Παγίου' : 'Νέο Μηνιαίο Πάγιο'}
+                    </h3>
+                    <p className="text-[11px] text-slate-400 mt-0.5">
+                      Επαναλαμβανόμενο έξοδο λειτουργίας
+                    </p>
+                  </div>
                 </div>
 
-                <div>
-                  <label className="text-slate-400 block mb-1">Ημέρα Μήνα (1-31):</label>
-                  <input
-                    type="number"
-                    min="1"
-                    max="31"
-                    value={fixBillingDay}
-                    onChange={(e) => setFixBillingDay(parseInt(e.target.value) || 1)}
-                    className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white font-mono"
-                  />
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowFixedModal(false)}
+                  aria-label="Κλείσιμο παραθύρου"
+                  className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/80 border border-transparent hover:border-slate-700/70 transition"
+                >
+                  <X className="h-4 w-4" />
+                </button>
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
+              {/* Fields */}
+              <div className="space-y-4 text-xs">
                 <div>
-                  <label className="text-slate-400 block mb-1 font-bold">Ποσό (€) *</label>
+                  <label className="text-slate-200 font-bold block mb-1.5">
+                    Περιγραφή Παγίου <span className="text-emerald-400">*</span>
+                  </label>
                   <input
-                    type="number"
-                    step="0.01"
+                    type="text"
                     required
-                    value={fixAmount}
-                    onChange={(e) => setFixAmount(parseFloat(e.target.value) || 0)}
-                    className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-emerald-500/40 text-emerald-400 font-mono font-bold"
+                    value={fixTitle}
+                    onChange={(e) => setFixTitle(e.target.value)}
+                    placeholder="π.χ. Ενοίκιο, Ρεύμα, Λογιστής"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-slate-800 hover:border-slate-700 text-white placeholder:text-slate-500 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/25 focus:outline-none transition"
                   />
                 </div>
 
-                <div>
-                  <label className="text-slate-400 block mb-1">Συντελεστής ΦΠΑ:</label>
-                  <select
-                    value={fixVatRate}
-                    onChange={(e) => setFixVatRate(Number(e.target.value) as 0 | 13 | 24)}
-                    className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white font-mono"
-                  >
-                    <option value={0}>0% (Απαλλαγή / Ενοίκιο)</option>
-                    <option value={13}>13%</option>
-                    <option value={24}>24%</option>
-                  </select>
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                  <div className="sm:col-span-7">
+                    <label className="text-slate-200 font-bold block mb-1.5">Κατηγορία</label>
+                    <select
+                      value={fixCategory}
+                      onChange={(e) => setFixCategory(e.target.value as FixedExpenseItem['category'])}
+                      className="w-full px-3 py-2.5 rounded-xl bg-slate-950/90 border border-slate-800 hover:border-slate-700 text-slate-100 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/25 focus:outline-none transition"
+                    >
+                      <option value="Ενοίκιο">Ενοίκιο</option>
+                      <option value="Ενέργεια & Ύδρευση">Ενέργεια & Ύδρευση</option>
+                      <option value="Λογιστήριο & Νομικά">Λογιστήριο & Νομικά</option>
+                      <option value="Τηλεπικοινωνίες & POS">Τηλεπικοινωνίες & POS</option>
+                      <option value="Ασφάλιστρα & Άδειες">Ασφάλιστρα & Άδειες</option>
+                    </select>
+                  </div>
+
+                  <div className="sm:col-span-5">
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label className="text-slate-200 font-bold">Ημέρα Μήνα</label>
+                      <span className="text-[10px] font-mono text-slate-500">1–31</span>
+                    </div>
+                    <input
+                      type="number"
+                      min="1"
+                      max="31"
+                      value={fixBillingDay}
+                      onChange={(e) => setFixBillingDay(parseInt(e.target.value, 10) || 1)}
+                      className="w-full px-3 py-2.5 rounded-xl bg-slate-950/90 border border-slate-800 hover:border-slate-700 text-white font-mono focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/25 focus:outline-none transition"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                  <div className="sm:col-span-7">
+                    <label className="text-slate-200 font-bold block mb-1.5">
+                      Ποσό (€) <span className="text-emerald-400">*</span>
+                    </label>
+                    <div className="relative">
+                      <input
+                        type="number"
+                        step="0.01"
+                        required
+                        value={fixAmount}
+                        onChange={(e) => setFixAmount(parseFloat(e.target.value) || 0)}
+                        className="w-full pl-3.5 pr-8 py-2.5 rounded-xl bg-slate-950/90 border border-slate-800 hover:border-slate-700 text-emerald-300 font-mono font-bold focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/25 focus:outline-none transition"
+                      />
+                      <span className="text-slate-500 font-mono text-xs absolute right-3 top-1/2 -translate-y-1/2">
+                        €
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="sm:col-span-5">
+                    <label className="text-slate-200 font-bold block mb-1.5">ΦΠΑ</label>
+                    <select
+                      value={fixVatRate}
+                      onChange={(e) => setFixVatRate(Number(e.target.value) as 0 | 13 | 24)}
+                      className="w-full px-3 py-2.5 rounded-xl bg-slate-950/90 border border-slate-800 hover:border-slate-700 text-slate-100 font-mono focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/25 focus:outline-none transition"
+                    >
+                      <option value={0}>0%</option>
+                      <option value={13}>13%</option>
+                      <option value={24}>24%</option>
+                    </select>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">
-              <button
-                type="button"
-                onClick={() => setShowFixedModal(false)}
-                className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold"
-              >
-                Ακύρωση
-              </button>
-              <button
-                type="submit"
-                className="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold shadow"
-              >
-                Αποθήκευση Παγίου
-              </button>
+              {/* Footer */}
+              <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-800/90">
+                <button
+                  type="button"
+                  onClick={() => setShowFixedModal(false)}
+                  className="px-4 py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700/70 text-xs font-bold transition"
+                >
+                  Ακύρωση
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 text-xs font-black shadow-lg shadow-emerald-500/20 transition"
+                >
+                  {editingFixedId !== null ? 'Αποθήκευση Αλλαγών' : 'Αποθήκευση Παγίου'}
+                </button>
+              </div>
             </div>
           </form>
         </div>
       )}
-
     </div>
   );
 }
