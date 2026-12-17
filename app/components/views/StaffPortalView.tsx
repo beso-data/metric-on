@@ -36,6 +36,8 @@ interface SopRecipeGuide {
   steps: string[];
 }
 
+const nextId = (): number => Date.now() + Math.floor(Math.random() * 1000);
+
 export default function StaffPortalView() {
   const {
     employerConfig,
@@ -53,15 +55,20 @@ export default function StaffPortalView() {
     notify
   } = useMetric();
 
-  const staffProfiles: StaffProfile[] = (staffMembers || []).map((m: any, idx: number) => ({
-    id: Number(m.id) || idx + 1,
-    name: String(m.name || `Εργαζόμενος ${idx + 1}`),
-    role: String(m.role || 'Προσωπικό'),
-    pin: String(m.pin || '1234'),
-    contractType: String(m.contractType || ''),
-    weeklyHours: Number(m.weeklyHours) || 0,
-    schedule: m.schedule || { Δευ: '', Τρι: '', Τετ: '', Πεμ: '', Παρ: '', Σαβ: '', Κυρ: '' }
-  }));
+  const staffProfiles: StaffProfile[] = (staffMembers || []).map((m, idx: number) => {
+    const row = m as unknown as Record<string, unknown>;
+    return {
+      id: Number(row.id) || idx + 1,
+      name: String(row.name || `Εργαζόμενος ${idx + 1}`),
+      role: String(row.role || 'Προσωπικό'),
+      pin: String(row.pin || '1234'),
+      contractType: String(row.contractType || ''),
+      weeklyHours: Number(row.weeklyHours) || 0,
+      schedule: (row.schedule as { [day: string]: string }) || {
+        Δευ: '', Τρι: '', Τετ: '', Πεμ: '', Παρ: '', Σαβ: '', Κυρ: ''
+      }
+    };
+  });
 
   const [activeStaffId, setActiveStaffId] = useState<number>(staffProfiles[0]?.id || 1);
   const [pinVerified, setPinVerified] = useState<boolean>(true);
@@ -85,7 +92,7 @@ export default function StaffPortalView() {
 
   // 3. Ελλείψεις / Φθορές / Βλάβες
   const inventoryOptions: string[] = (inventoryList || [])
-    .map((i: any) => String(i.item || '').trim())
+    .map((i) => String((i as unknown as Record<string, unknown>).item || '').trim())
     .filter(Boolean);
 
   const [stockReports, setStockReports] = useState<{ id: number; type: 'LOW_STOCK' | 'WASTE'; item: string; qtyNote: string; staff: string; time: string }[]>([]);
@@ -101,13 +108,16 @@ export default function StaffPortalView() {
   const [newTaskShift, setNewTaskShift] = useState<ChecklistTask['shiftType']>('Άνοιγμα');
   const [newTaskLabel, setNewTaskLabel] = useState('');
 
-  const sopRecipes: SopRecipeGuide[] = (recipes || []).map((r: any, idx: number) => ({
-    id: String(r.id || idx),
-    name: String(r.name || 'Συνταγή'),
-    category: String(r.category || ''),
-    glass: String(r.category || 'Σερβίρισμα'),
-    steps: r.details ? [String(r.details)] : []
-  }));
+  const sopRecipes: SopRecipeGuide[] = (recipes || []).map((r, idx: number) => {
+    const row = r as unknown as Record<string, unknown>;
+    return {
+      id: String(row.id || idx),
+      name: String(row.name || 'Συνταγή'),
+      category: String(row.category || ''),
+      glass: String(row.category || 'Σερβίρισμα'),
+      steps: row.details ? [String(row.details)] : []
+    };
+  });
 
   // 5. Αιτήματα Άδειας / Αλλαγής Βάρδιας / Προκαταβολής
   const [reqType, setReqType] = useState<StaffRequestItem['type']>('Άδεια / Ρεπό');
@@ -147,7 +157,7 @@ export default function StaffPortalView() {
     const nowTime = new Date().toLocaleTimeString('el-GR', { hour: '2-digit', minute: '2-digit' });
     setClockStatus(nextStatus);
     setClockLogs((prev) => [
-      { id: Date.now(), staffName: currentStaff.name, action: label, time: nowTime, erganiSynced: true },
+      { id: nextId(), staffName: currentStaff.name, action: label, time: nowTime, erganiSynced: true },
       ...prev
     ]);
     notify(`🕒 ${label} καταγράφηκε στις ${nowTime} για ${currentStaff.name}.`);
@@ -179,7 +189,7 @@ export default function StaffPortalView() {
     const nowTime = new Date().toLocaleTimeString('el-GR', { hour: '2-digit', minute: '2-digit' });
     setDrawerExpenses([
       {
-        id: Date.now(),
+        id: nextId(),
         reason: `${shiftExpReason.trim()} (${currentStaff.name.split(' ')[0]})`,
         category: 'Αναλώσιμα',
         amount: +num.toFixed(2),
@@ -201,7 +211,7 @@ export default function StaffPortalView() {
     const nowTime = new Date().toLocaleTimeString('el-GR', { hour: '2-digit', minute: '2-digit' });
     setStockReports([
       {
-        id: Date.now(),
+        id: nextId(),
         type: reportType,
         item: reportItem.trim(),
         qtyNote: reportQtyNote.trim(),
@@ -230,7 +240,7 @@ export default function StaffPortalView() {
     const nowTime = new Date().toLocaleTimeString('el-GR', { hour: '2-digit', minute: '2-digit' });
     setMaintenanceTickets([
       {
-        id: Date.now(),
+        id: nextId(),
         issue: equipmentIssue.trim(),
         urgency: 'Άμεσος Έλεγχος',
         staff: currentStaff.name,
@@ -254,7 +264,7 @@ export default function StaffPortalView() {
     setChecklist((prev) => [
       ...prev,
       {
-        id: `task-${Date.now()}`,
+        id: `task-${nextId()}`,
         shiftType: newTaskShift,
         label: newTaskLabel.trim(),
         completed: false
@@ -290,7 +300,7 @@ export default function StaffPortalView() {
     }
 
     const newReq: StaffRequestItem = {
-      id: Date.now(),
+      id: nextId(),
       staffId: currentStaff.id,
       staffName: currentStaff.name,
       type: reqType,

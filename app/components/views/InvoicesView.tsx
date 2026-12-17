@@ -44,20 +44,23 @@ export default function InvoicesView() {
     notify
   } = useMetric();
 
-  const normalizedInvoices: ManagedInvoice[] = useMemo(() => {
-    return (invoices || []).map((inv: any) => ({
-      id: inv.id,
-      supplier: inv.supplier || '',
-      category: inv.category || 'Πρώτες Ύλες & Καφέδες',
-      date: inv.date || new Date().toLocaleDateString('el-GR'),
-      dueDate: inv.dueDate || '',
-      amount: Number(inv.amount) || 0,
-      vat: inv.vat !== undefined ? Number(inv.vat) : 0,
-      status: inv.status === 'Paid' ? 'Paid' : 'Pending',
-      paymentMethod: inv.paymentMethod || 'Τράπεζα',
-      notes: inv.notes || ''
-    }));
-  }, [invoices]);
+const normalizedInvoices: ManagedInvoice[] = useMemo(() => {
+  return (invoices || []).map((inv) => {
+    const row = inv as unknown as Record<string, unknown>;
+    return {
+      id: String(row.id || ''),
+      supplier: String(row.supplier || ''),
+      category: (row.category as ManagedInvoice['category']) || 'Πρώτες Ύλες & Καφέδες',
+      date: String(row.date || new Date().toLocaleDateString('el-GR')),
+      dueDate: String(row.dueDate || ''),
+      amount: Number(row.amount) || 0,
+      vat: row.vat !== undefined ? Number(row.vat) : 0,
+      status: row.status === 'Paid' ? 'Paid' : 'Pending',
+      paymentMethod: (row.paymentMethod as ManagedInvoice['paymentMethod']) || 'Τράπεζα',
+      notes: String(row.notes || '')
+    };
+  });
+}, [invoices]);
 
   const [fixedList, setFixedList] = useState<FixedExpenseItem[]>([]);
   const [activeSection, setActiveSection] = useState<'invoices' | 'fixed'>('invoices');
