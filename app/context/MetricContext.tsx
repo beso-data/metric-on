@@ -40,11 +40,19 @@ export interface EmployerProfileInput {
   senderViberPhone?: string;
   primaryBankIban?: string;
   ownerEmail?: string;
+  branchName?: string;
+  branchArea?: string;
 }
 
 interface WorkspaceSnapshot {
+  branches: Branch[];
   currentBranchId: string;
+  suppliersList: Supplier[];
+  inventoryList: InventoryItem[];
+  recipes: RecipeItem[];
   invoices: InvoiceFile[];
+  fixedCosts: FixedCostItem[];
+  staffMembers: StaffMember[];
   zArchive: ArchiveEntry[];
   staffRequests: StaffRequestItem[];
   staffAlerts: StaffOperationalAlert[];
@@ -81,6 +89,7 @@ interface MetricContextType {
   ownerTab: ActiveTabId;
   setOwnerTab: (t: ActiveTabId) => void;
   branches: Branch[];
+  setBranches: React.Dispatch<React.SetStateAction<Branch[]>>;
   currentBranchId: string;
   setCurrentBranchId: (id: string) => void;
   suppliersList: Supplier[];
@@ -182,11 +191,30 @@ function createSupabaseClientSafe(): SupabaseClient | null {
   }
 }
 
+function buildInitialBranchesFromProfile(profile?: EmployerProfileInput): Branch[] {
+  const bName = profile?.branchName?.trim() || profile?.storeName?.trim();
+  if (!bName) return [];
+  const bArea = profile?.branchArea?.trim() || profile?.addressStreet?.trim() || '';
+  return [
+    {
+      id: `branch-${Date.now()}`,
+      name: bName,
+      area: bArea,
+    },
+  ];
+}
+
 function getEmptyWorkspaceState(profile?: EmployerProfileInput): WorkspaceSnapshot {
-  const defaultBranchId = initialBranches[0]?.id || 'branch-1';
+  const createdBranches = buildInitialBranchesFromProfile(profile);
   return {
-    currentBranchId: defaultBranchId,
+    branches: createdBranches,
+    currentBranchId: createdBranches[0]?.id || '',
+    suppliersList: [],
+    inventoryList: [],
+    recipes: [],
     invoices: [],
+    fixedCosts: [],
+    staffMembers: [],
     zArchive: [],
     staffRequests: [],
     staffAlerts: [],
@@ -202,7 +230,7 @@ function getEmptyWorkspaceState(profile?: EmployerProfileInput): WorkspaceSnapsh
     safeBoxBalance: 0,
     bankBalance: 0,
     employerConfig: {
-      storeName: profile?.storeName?.trim() || 'Νέα Επιχείρηση',
+      storeName: profile?.storeName?.trim() || '',
       legalTitle: profile?.legalTitle?.trim() || '',
       afm: profile?.afm?.trim() || '',
       doy: profile?.doy?.trim() || '',
@@ -215,8 +243,14 @@ function getEmptyWorkspaceState(profile?: EmployerProfileInput): WorkspaceSnapsh
 
 function getDemoWorkspaceState(): WorkspaceSnapshot {
   return {
-    currentBranchId: initialBranches[0]?.id || 'blyss-1',
+    branches: initialBranches,
+    currentBranchId: initialBranches[0]?.id || '',
+    suppliersList: initialSuppliers,
+    inventoryList: initialInventory,
+    recipes: initialRecipes,
     invoices: initialInvoices,
+    fixedCosts: initialFixedCosts,
+    staffMembers: initialStaff,
     zArchive: initialArchive,
     staffRequests: [
       {
@@ -315,19 +349,17 @@ export function MetricProvider({ children }: { children: React.ReactNode }) {
   const [ownerTab, setOwnerTab] = useState<ActiveTabId>('dashboard');
   const [supabaseSynced, setSupabaseSynced] = useState<boolean>(false);
 
-  const [branches] = useState<Branch[]>(initialBranches);
+  const [branches, setBranches] = useState<Branch[]>(emptyInit.branches);
   const [currentBranchId, setCurrentBranchId] = useState<string>(emptyInit.currentBranchId);
 
-  // Database States
-  const [suppliersList, setSuppliersList] = useState<Supplier[]>(initialSuppliers);
-  const [inventoryList, setInventoryList] = useState<InventoryItem[]>(initialInventory);
-  const [recipes, setRecipes] = useState<RecipeItem[]>(initialRecipes);
+  const [suppliersList, setSuppliersList] = useState<Supplier[]>(emptyInit.suppliersList);
+  const [inventoryList, setInventoryList] = useState<InventoryItem[]>(emptyInit.inventoryList);
+  const [recipes, setRecipes] = useState<RecipeItem[]>(emptyInit.recipes);
   const [invoices, setInvoices] = useState<InvoiceFile[]>(emptyInit.invoices);
-  const [fixedCosts, setFixedCosts] = useState<FixedCostItem[]>(initialFixedCosts);
-  const [staffMembers, setStaffMembers] = useState<StaffMember[]>(initialStaff);
+  const [fixedCosts, setFixedCosts] = useState<FixedCostItem[]>(emptyInit.fixedCosts);
+  const [staffMembers, setStaffMembers] = useState<StaffMember[]>(emptyInit.staffMembers);
   const [zArchive, setZArchive] = useState<ArchiveEntry[]>(emptyInit.zArchive);
 
-  // Staff Requests & Operational Alerts
   const [staffRequests, setStaffRequests] = useState<StaffRequestItem[]>(emptyInit.staffRequests);
   const [staffAlerts, setStaffAlerts] = useState<StaffOperationalAlert[]>(emptyInit.staffAlerts);
 
@@ -355,7 +387,6 @@ export function MetricProvider({ children }: { children: React.ReactNode }) {
 
   const skipNextSaveRef = useRef<boolean>(false);
 
-  // Καθαρισμός παλιού κοινού localStorage κλειδιού ώστε να μην διαρρέει σε νέους λογαριασμούς
   useEffect(() => {
     if (typeof window === 'undefined') return;
     try {
@@ -367,8 +398,14 @@ export function MetricProvider({ children }: { children: React.ReactNode }) {
 
   const applyWorkspaceSnapshot = useCallback((snap: WorkspaceSnapshot) => {
     skipNextSaveRef.current = true;
-    setCurrentBranchId(snap.currentBranchId || initialBranches[0]?.id || 'branch-1');
+    setBranches(snap.branches || []);
+    setCurrentBranchId(snap.currentBranchId || '');
+    setSuppliersList(snap.suppliersList || []);
+    setInventoryList(snap.inventoryList || []);
+    setRecipes(snap.recipes || []);
     setInvoices(snap.invoices || []);
+    setFixedCosts(snap.fixedCosts || []);
+    setStaffMembers(snap.staffMembers || []);
     setZArchive(snap.zArchive || []);
     setStaffRequests(snap.staffRequests || []);
     setStaffAlerts(snap.staffAlerts || []);
@@ -386,7 +423,32 @@ export function MetricProvider({ children }: { children: React.ReactNode }) {
     setEmployerConfig(snap.employerConfig || getEmptyWorkspaceState().employerConfig);
   }, []);
 
-  // Φόρτωση ή δημιουργία καθαρού workspace για συγκεκριμένο λογαριασμό (email / user.id)
+  const syncModuleToSupabase = useCallback(
+    async (moduleName: string, payload: unknown, branchId?: string | null, userId?: string) => {
+      const targetUserId = userId || authUser?.id;
+      if (!supabase || !targetUserId) return;
+      try {
+        const cleanBranchId = branchId && branchId.trim() !== '' ? branchId : null;
+        const { error } = await supabase
+          .from('workspace_data')
+          .upsert(
+            {
+              owner_id: targetUserId,
+              branch_id: cleanBranchId,
+              module: moduleName,
+              payload: payload as any,
+              updated_at: new Date().toISOString(),
+            },
+            { onConflict: 'owner_id,branch_id,module' }
+          );
+        if (!error) setSupabaseSynced(true);
+      } catch {
+        // Αγνοούμε σφάλμα συγχρονισμού
+      }
+    },
+    [supabase, authUser]
+  );
+
   const activateAccountWorkspace = useCallback(
     async (accountKey: string, options?: { forceFreshZero?: boolean; profile?: EmployerProfileInput; userId?: string }) => {
       const normalized = normalizeAccountKey(accountKey);
@@ -408,61 +470,79 @@ export function MetricProvider({ children }: { children: React.ReactNode }) {
         writeAccountWorkspace(normalized, fresh);
       }
 
-      // Αν υπάρχει Supabase και συνδεδεμένος χρήστης, ελέγχουμε αν έχει δικό του προφίλ εκεί
       if (supabase && options?.userId) {
         try {
-          const { data: profileRows } = await supabase
-            .from('employer_profiles')
+          const { data: wsRows } = await supabase
+            .from('workspaces')
             .select('*')
             .eq('owner_id', options.userId)
+            .order('created_at', { ascending: true })
             .limit(1);
 
-          if (profileRows && profileRows.length > 0) {
-            const p = profileRows[0];
+          if (wsRows && wsRows.length > 0) {
+            const ws = wsRows[0];
             setEmployerConfig((prev: any) => ({
               ...prev,
-              storeName: p.store_name || prev.storeName,
-              legalTitle: p.legal_title ?? prev.legalTitle,
-              afm: p.afm ?? prev.afm,
-              doy: p.doy ?? prev.doy,
-              addressStreet: p.address_street ?? prev.addressStreet,
-              senderViberPhone: p.sender_viber_phone ?? prev.senderViberPhone,
-              primaryBankIban: p.primary_bank_iban ?? prev.primaryBankIban,
+              storeName: ws.business_name ?? prev.storeName,
+              afm: ws.afm ?? prev.afm,
             }));
             setSupabaseSynced(true);
           }
 
-          const { data: zRows } = await supabase
-            .from('z_closures')
+          const { data: branchRows } = await supabase
+            .from('branches')
             .select('*')
             .eq('owner_id', options.userId)
-            .order('created_at', { ascending: false });
+            .order('created_at', { ascending: true });
 
-          if (zRows) {
-            const mappedZ = zRows.map((row: any) =>
-              row.payload && typeof row.payload === 'object'
-                ? { ...row.payload, id: row.id }
-                : {
-                    id: row.id,
-                    date: row.closure_date,
-                    zNumber: row.z_number,
-                    cash: Number(row.cash_amount) || 0,
-                    pos: Number(row.pos_amount) || 0,
-                    delivery: Number(row.delivery_amount) || 0,
-                    total: Number(row.total_turnover) || 0,
-                  }
-            );
-            setZArchive(mappedZ);
+          if (branchRows && branchRows.length > 0) {
+            const mappedBranches: Branch[] = branchRows.map((b: any) => ({
+              id: String(b.id),
+              name: String(b.name || ''),
+              area: String(b.address || b.area || ''),
+            }));
+            setBranches(mappedBranches);
+            setCurrentBranchId((prev) => prev || mappedBranches[0].id);
+          }
+
+          const { data: modRows } = await supabase
+            .from('workspace_data')
+            .select('module, payload')
+            .eq('owner_id', options.userId);
+
+          if (modRows && modRows.length > 0) {
+            for (const row of modRows) {
+              if (!row?.module) continue;
+              if (row.module === 'z_archive' && Array.isArray(row.payload)) {
+                setZArchive(row.payload);
+              } else if (row.module === 'suppliers' && Array.isArray(row.payload)) {
+                setSuppliersList(row.payload);
+              } else if (row.module === 'inventory' && Array.isArray(row.payload)) {
+                setInventoryList(row.payload);
+              } else if (row.module === 'recipes' && Array.isArray(row.payload)) {
+                setRecipes(row.payload);
+              } else if (row.module === 'fixed_costs' && Array.isArray(row.payload)) {
+                setFixedCosts(row.payload);
+              } else if (row.module === 'staff' && Array.isArray(row.payload)) {
+                setStaffMembers(row.payload);
+              } else if (row.module === 'staff_requests' && Array.isArray(row.payload)) {
+                setStaffRequests(row.payload);
+              } else if (row.module === 'staff_alerts' && Array.isArray(row.payload)) {
+                setStaffAlerts(row.payload);
+              } else if (row.module === 'employer_config' && row.payload && typeof row.payload === 'object') {
+                setEmployerConfig((prev: any) => ({ ...prev, ...row.payload }));
+              }
+            }
+            setSupabaseSynced(true);
           }
         } catch {
-          // Παραμένουμε στα απομονωμένα δεδομένα του λογαριασμού
+          // Παραμένουμε στα δεδομένα του λογαριασμού
         }
       }
     },
     [applyWorkspaceSnapshot, supabase]
   );
 
-  // Παρακολούθηση κατάστασης Supabase Auth
   useEffect(() => {
     if (!supabase) return;
 
@@ -471,9 +551,10 @@ export function MetricProvider({ children }: { children: React.ReactNode }) {
       setAuthUser(user);
       if (user?.email || user?.id) {
         activateAccountWorkspace(user.email || user.id, { userId: user.id });
+        setIsAuthenticated(true);
       }
     }).catch(() => {
-      // Αγνοούμε αν δεν επιλύεται το endpoint
+      // Χωρίς είσοδο αν δεν υπάρχει ενεργή session
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
@@ -484,9 +565,15 @@ export function MetricProvider({ children }: { children: React.ReactNode }) {
         activateAccountWorkspace(user.email || user.id, {
           forceFreshZero: isNewUser,
           profile: {
-            storeName: user.user_metadata?.store_name || 'Νέα Επιχείρηση',
+            storeName: user.user_metadata?.store_name || '',
             legalTitle: user.user_metadata?.legal_title || '',
             afm: user.user_metadata?.afm || '',
+            doy: user.user_metadata?.doy || '',
+            addressStreet: user.user_metadata?.address_street || '',
+            senderViberPhone: user.user_metadata?.sender_viber_phone || '',
+            primaryBankIban: user.user_metadata?.primary_bank_iban || '',
+            branchName: user.user_metadata?.branch_name || '',
+            branchArea: user.user_metadata?.branch_area || '',
             ownerEmail: user.email || '',
           },
           userId: user.id,
@@ -505,137 +592,162 @@ export function MetricProvider({ children }: { children: React.ReactNode }) {
     };
   }, [supabase, activateAccountWorkspace, applyWorkspaceSnapshot]);
 
-  // Εγγραφή νέου χρήστη & επιχείρησης από το 0
   const signUpWithEmail = async (
     email: string,
     password: string,
     profile: EmployerProfileInput
   ): Promise<{ error?: string }> => {
     const cleanEmail = email.trim().toLowerCase();
-    const accountKey = normalizeAccountKey(cleanEmail);
-
-    if (supabase) {
-      try {
-        const { data, error } = await supabase.auth.signUp({
-          email: cleanEmail,
-          password,
-          options: {
-            data: {
-              fresh_signup: true,
-              store_name: profile.storeName || 'Νέα Επιχείρηση',
-              legal_title: profile.legalTitle || '',
-              afm: profile.afm || '',
-            },
-          },
-        });
-
-        if (error) {
-          const msg = error.message.toLowerCase();
-          const isNetworkOrDnsError =
-            msg.includes('fetch') ||
-            msg.includes('network') ||
-            msg.includes('name_not_resolved') ||
-            msg.includes('load failed');
-          if (!isNetworkOrDnsError) {
-            return { error: error.message };
-          }
-        } else {
-          await activateAccountWorkspace(cleanEmail, {
-            forceFreshZero: true,
-            profile: { ...profile, ownerEmail: cleanEmail },
-            userId: data.user?.id,
-          });
-
-          if (data.user?.id) {
-            try {
-              await supabase.from('employer_profiles').upsert({
-                id: `${data.user.id}-${Date.now()}`,
-                owner_id: data.user.id,
-                store_name: profile.storeName || 'Νέα Επιχείρηση',
-                legal_title: profile.legalTitle || '',
-                afm: profile.afm || '',
-                doy: profile.doy || '',
-                address_street: profile.addressStreet || '',
-                sender_viber_phone: profile.senderViberPhone || '',
-                primary_bank_iban: profile.primaryBankIban || '',
-                owner_email: cleanEmail,
-                updated_at: new Date().toISOString(),
-              });
-            } catch {
-              // Αγνοούμε τυχόν RLS αν απαιτείται email confirmation
-            }
-          }
-
-          setAuthRole('owner');
-          setOwnerTab('dashboard');
-          setIsAuthenticated(true);
-          notify('✔ Δημιουργήθηκε καθαρός λογαριασμός επιχείρησης από το 0!');
-          return {};
-        }
-      } catch {
-        // Fallback σε τοπικό καθαρό workspace αν δεν αποκρίνεται το Supabase endpoint
-      }
+    if (!cleanEmail || !password || password.length < 6) {
+      return { error: 'Συμπληρώστε έγκυρο email και κωδικό (τουλάχιστον 6 χαρακτήρες).' };
+    }
+    if (!profile.storeName?.trim()) {
+      return { error: 'Συμπληρώστε το όνομα της επιχείρησης.' };
+    }
+    if (!supabase) {
+      return { error: 'Δεν έχει συνδεθεί το Supabase client (.env.local).' };
     }
 
-    await activateAccountWorkspace(accountKey, {
-      forceFreshZero: true,
-      profile: { ...profile, ownerEmail: cleanEmail },
-    });
-    setAuthRole('owner');
-    setOwnerTab('dashboard');
-    setIsAuthenticated(true);
-    notify('✔ Δημιουργήθηκε καθαρός λογαριασμός επιχείρησης από το 0!');
-    return {};
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email: cleanEmail,
+        password,
+        options: {
+          data: {
+            fresh_signup: true,
+            store_name: profile.storeName.trim(),
+            legal_title: profile.legalTitle?.trim() || '',
+            afm: profile.afm?.trim() || '',
+            doy: profile.doy?.trim() || '',
+            address_street: profile.addressStreet?.trim() || '',
+            sender_viber_phone: profile.senderViberPhone?.trim() || '',
+            primary_bank_iban: profile.primaryBankIban?.trim() || '',
+            branch_name: profile.branchName?.trim() || profile.storeName.trim(),
+            branch_area: profile.branchArea?.trim() || profile.addressStreet?.trim() || '',
+          },
+        },
+      });
+
+      if (error) {
+        return { error: error.message || 'Απέτυχε η εγγραφή χρήστη.' };
+      }
+
+      if (!data.user) {
+        return { error: 'Δεν ολοκληρώθηκε η δημιουργία χρήστη στη Supabase.' };
+      }
+
+      const fullProfile: EmployerProfileInput = {
+        ...profile,
+        storeName: profile.storeName.trim(),
+        branchName: profile.branchName?.trim() || profile.storeName.trim(),
+        branchArea: profile.branchArea?.trim() || profile.addressStreet?.trim() || '',
+        ownerEmail: cleanEmail,
+      };
+
+      await activateAccountWorkspace(cleanEmail, {
+        forceFreshZero: true,
+        profile: fullProfile,
+        userId: data.user.id,
+      });
+
+      if (data.session) {
+        try {
+          const { data: wsData } = await supabase
+            .from('workspaces')
+            .insert({
+              owner_id: data.user.id,
+              business_name: fullProfile.storeName,
+              afm: fullProfile.afm?.trim() || '',
+            })
+            .select('id')
+            .limit(1);
+
+          const wsId = wsData && wsData[0]?.id;
+          if (wsId && fullProfile.branchName) {
+            await supabase.from('branches').insert({
+              workspace_id: wsId,
+              owner_id: data.user.id,
+              name: fullProfile.branchName,
+              address: fullProfile.branchArea || '',
+              monthly_target: 0,
+            });
+          }
+
+          await syncModuleToSupabase(
+            'employer_config',
+            {
+              storeName: fullProfile.storeName,
+              legalTitle: fullProfile.legalTitle?.trim() || '',
+              afm: fullProfile.afm?.trim() || '',
+              doy: fullProfile.doy?.trim() || '',
+              addressStreet: fullProfile.addressStreet?.trim() || '',
+              senderViberPhone: fullProfile.senderViberPhone?.trim() || '',
+              primaryBankIban: fullProfile.primaryBankIban?.trim() || '',
+            },
+            null,
+            data.user.id
+          );
+        } catch {
+          // Αγνοούμε
+        }
+
+        setAuthUser(data.user);
+        setAuthRole('owner');
+        setOwnerTab('dashboard');
+        setIsAuthenticated(true);
+        notify('✔ Δημιουργήθηκε καθαρός λογαριασμός επιχείρησης από το 0!');
+      } else {
+        notify('✔ Ο λογαριασμός δημιουργήθηκε. Ελέγξτε το email σας για επιβεβαίωση.');
+      }
+      return {};
+    } catch (err: any) {
+      return {
+        error:
+          err?.message ||
+          'Αδυναμία επικοινωνίας με τη Supabase (ελέγξτε δίκτυο/DNS ή Project URL).',
+      };
+    }
   };
 
-  // Σύνδεση χρήστη με Email & Κωδικό
   const signInWithEmail = async (
     email: string,
     password: string,
     role: 'owner' | 'staff' = 'owner'
   ): Promise<{ error?: string }> => {
     const cleanEmail = email.trim().toLowerCase();
-    const accountKey = normalizeAccountKey(cleanEmail);
-
-    if (supabase) {
-      try {
-        const { data, error } = await supabase.auth.signInWithPassword({
-          email: cleanEmail,
-          password,
-        });
-
-        if (error) {
-          const msg = error.message.toLowerCase();
-          const isNetworkOrDnsError =
-            msg.includes('fetch') ||
-            msg.includes('network') ||
-            msg.includes('name_not_resolved') ||
-            msg.includes('load failed');
-          if (!isNetworkOrDnsError) {
-            return { error: error.message };
-          }
-        } else {
-          await activateAccountWorkspace(cleanEmail, { userId: data.user?.id });
-          setAuthRole(role);
-          setOwnerTab('dashboard');
-          setIsAuthenticated(true);
-          notify(`✔ Καλωσήρθες στο Metric•On ERP (${role === 'owner' ? 'Εργοδότης' : 'Προσωπικό'}).`);
-          return {};
-        }
-      } catch {
-        // Fallback σε τοπικό workspace αν δεν αποκρίνεται το Supabase endpoint
-      }
+    if (!cleanEmail || !password) {
+      return { error: 'Εισάγετε email και κωδικό πρόσβασης.' };
+    }
+    if (!supabase) {
+      return { error: 'Δεν έχει συνδεθεί το Supabase client (.env.local).' };
     }
 
-    await activateAccountWorkspace(accountKey);
-    setAuthRole(role);
-    setOwnerTab('dashboard');
-    setIsAuthenticated(true);
-    notify(`✔ Καλωσήρθες στο Metric•On ERP (${role === 'owner' ? 'Εργοδότης' : 'Προσωπικό'}).`);
-    return {};
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: cleanEmail,
+        password,
+      });
+
+      if (error || !data.user || !data.session) {
+        return { error: error?.message || 'Λάθος email ή κωδικός πρόσβασης.' };
+      }
+
+      await activateAccountWorkspace(cleanEmail, { userId: data.user.id });
+      setAuthUser(data.user);
+      setAuthRole(role);
+      setOwnerTab('dashboard');
+      setIsAuthenticated(true);
+      notify(`✔ Καλωσήρθες στο Metric•On ERP (${role === 'owner' ? 'Εργοδότης' : 'Προσωπικό'}).`);
+      return {};
+    } catch (err: any) {
+      return {
+        error:
+          err?.message ||
+          'Αδυναμία σύνδεσης με τη Supabase (ελέγξτε δίκτυο/DNS ή Project URL).',
+      };
+    }
   };
 
-  // Σύνδεση μέσω Google OAuth (Supabase)
   const signInWithGoogle = async (): Promise<{ error?: string }> => {
     if (!supabase) {
       return { error: 'Δεν έχουν οριστεί οι μεταβλητές Supabase στο περιβάλλον.' };
@@ -678,11 +790,11 @@ export function MetricProvider({ children }: { children: React.ReactNode }) {
   const resetWorkspaceToZero = (profile?: EmployerProfileInput) => {
     const fresh = getEmptyWorkspaceState({
       ...profile,
-      storeName: profile?.storeName || employerConfig?.storeName || 'Νέα Επιχείρηση',
+      storeName: profile?.storeName ?? employerConfig?.storeName ?? '',
     });
     applyWorkspaceSnapshot(fresh);
     writeAccountWorkspace(activeAccountKey, fresh);
-    notify('🧹 Τα οικονομικά και τα δεδομένα της επιχείρησης μηδενίστηκαν (από το 0).');
+    notify('🧹 Τα δεδομένα της επιχείρησης μηδενίστηκαν (από το 0).');
   };
 
   const loadDemoData = () => {
@@ -692,11 +804,10 @@ export function MetricProvider({ children }: { children: React.ReactNode }) {
     notify('📊 Φορτώθηκαν δοκιμαστικά δεδομένα επίδειξης (Demo).');
   };
 
-  // Εγγραφή / Ενημέρωση Επιχείρησης στη Supabase
   const registerBusinessToSupabase = async (profile: EmployerProfileInput) => {
     const nextConfig = {
       ...employerConfig,
-      storeName: profile.storeName || employerConfig.storeName,
+      storeName: profile.storeName ?? employerConfig.storeName,
       legalTitle: profile.legalTitle ?? employerConfig.legalTitle,
       afm: profile.afm ?? employerConfig.afm,
       doy: profile.doy ?? employerConfig.doy,
@@ -706,132 +817,65 @@ export function MetricProvider({ children }: { children: React.ReactNode }) {
     };
     setEmployerConfig(nextConfig);
 
-    if (!supabase) return;
+    if (!supabase || !authUser?.id) return;
     try {
-      const { error } = await supabase.from('employer_profiles').upsert({
-        id: authUser?.id ? `${authUser.id}-${currentBranchId}` : currentBranchId || 'branch-1',
-        owner_id: authUser?.id ?? null,
-        store_name: nextConfig.storeName,
-        legal_title: nextConfig.legalTitle,
-        afm: nextConfig.afm,
-        doy: nextConfig.doy,
-        address_street: nextConfig.addressStreet,
-        sender_viber_phone: nextConfig.senderViberPhone,
-        primary_bank_iban: nextConfig.primaryBankIban,
-        owner_email: profile.ownerEmail || authUser?.email || null,
-        updated_at: new Date().toISOString(),
-      });
-      if (!error) {
-        setSupabaseSynced(true);
+      const { data: existing } = await supabase
+        .from('workspaces')
+        .select('id')
+        .eq('owner_id', authUser.id)
+        .limit(1);
+
+      if (existing && existing.length > 0) {
+        await supabase
+          .from('workspaces')
+          .update({
+            business_name: nextConfig.storeName,
+            afm: nextConfig.afm || '',
+          })
+          .eq('id', existing[0].id)
+          .eq('owner_id', authUser.id);
+      } else if (nextConfig.storeName) {
+        await supabase.from('workspaces').insert({
+          owner_id: authUser.id,
+          business_name: nextConfig.storeName,
+          afm: nextConfig.afm || '',
+        });
       }
+
+      await syncModuleToSupabase('employer_config', nextConfig, currentBranchId || null, authUser.id);
+      setSupabaseSynced(true);
     } catch {
-      // Αγνοούμε αν ο πίνακας δεν έχει φτιαχτεί ακόμα στη Supabase
+      // Αγνοούμε
     }
   };
 
-  // Εγγραφή κλεισίματος Ζ στη Supabase
   const syncZClosureToSupabase = async (entry: any) => {
-    if (!supabase) return;
-    try {
-      const idVal = String(entry?.id || `z-${Date.now()}`);
-      const { error } = await supabase.from('z_closures').upsert({
-        id: idVal,
-        owner_id: authUser?.id ?? null,
-        branch_id: currentBranchId || 'branch-1',
-        closure_date: String(entry?.date || new Date().toISOString().split('T')[0]),
-        z_number: String(entry?.zNumber || ''),
-        cash_amount: Number(entry?.cash ?? zPrintedCash) || 0,
-        pos_amount: Number(entry?.pos ?? posCards) || 0,
-        delivery_amount: Number(entry?.delivery ?? (efoodSales + woltSales + boxSales)) || 0,
-        total_turnover: Number(entry?.total ?? totalTurnover) || 0,
-        drawer_variance: Number(entry?.variance ?? 0) || 0,
-        payload: entry,
-      });
-      if (!error) setSupabaseSynced(true);
-    } catch {
-      // Ασφαλής fallback
-    }
-  };
-
-  // Συγχρονισμός αιτημάτων προσωπικού στη Supabase
-  const syncStaffRequestsToSupabase = async (list: StaffRequestItem[]) => {
-    if (!supabase) return;
-    try {
-      if (!list || list.length === 0) return;
-      const rows = list.slice(0, 30).map((r) => ({
-        id: r.id,
-        owner_id: authUser?.id ?? null,
-        staff_id: r.staffId ?? null,
-        staff_name: r.staffName,
-        request_type: r.type,
-        date_or_amount: r.dateOrAmount || '',
-        details: r.details,
-        status: r.status,
-        visible_to_peers: r.visibleToPeers,
-        created_at: r.createdAt,
-      }));
-      const { error } = await supabase.from('staff_requests').upsert(rows);
-      if (!error) setSupabaseSynced(true);
-    } catch {
-      // Ασφαλής fallback
-    }
-  };
-
-  // Συγχρονισμός ειδοποιήσεων βάρδιας στη Supabase
-  const syncStaffAlertsToSupabase = async (list: StaffOperationalAlert[]) => {
-    if (!supabase) return;
-    try {
-      if (!list || list.length === 0) return;
-      const rows = list.slice(0, 30).map((a) => ({
-        id: a.id,
-        owner_id: authUser?.id ?? null,
-        category: a.category,
-        title: a.title,
-        details: a.details,
-        staff_name: a.staffName,
-        alert_time: a.time,
-      }));
-      const { error } = await supabase.from('staff_alerts').upsert(rows);
-      if (!error) setSupabaseSynced(true);
-    } catch {
-      // Ασφαλής fallback
-    }
+    if (!supabase || !authUser?.id) return;
+    const nextArchive = [entry, ...zArchive];
+    await syncModuleToSupabase('z_archive', nextArchive, currentBranchId || null, authUser.id);
   };
 
   const addStaffAlert = (alert: Omit<StaffOperationalAlert, 'id' | 'time'>) => {
     const nowTime = new Date().toLocaleTimeString('el-GR', { hour: '2-digit', minute: '2-digit' });
     setStaffAlerts((prev) => {
       const next = [{ ...alert, id: Date.now(), time: nowTime }, ...prev];
-      syncStaffAlertsToSupabase(next);
+      syncModuleToSupabase('staff_alerts', next, currentBranchId || null);
       return next;
     });
   };
 
   const dismissStaffAlert = async (id: number) => {
-    setStaffAlerts((prev) => prev.filter((a) => a.id !== id));
-    if (!supabase) {
-      notify('✔ Η ειδοποίηση βάρδιας επισημάνθηκε ως διευθετημένη.');
-      return;
-    }
-    try {
-      await supabase.from('staff_alerts').delete().eq('id', id);
-    } catch {
-      // Ασφαλής fallback
-    }
+    setStaffAlerts((prev) => {
+      const next = prev.filter((a) => a.id !== id);
+      syncModuleToSupabase('staff_alerts', next, currentBranchId || null);
+      return next;
+    });
     notify('✔ Η ειδοποίηση βάρδιας επισημάνθηκε ως διευθετημένη.');
   };
 
   const clearAllStaffAlerts = async () => {
     setStaffAlerts([]);
-    if (!supabase) {
-      notify('🧹 Καθαρίστηκαν όλες οι ειδοποιήσεις βάρδιας.');
-      return;
-    }
-    try {
-      await supabase.from('staff_alerts').delete().neq('id', 0);
-    } catch {
-      // Ασφαλής fallback
-    }
+    await syncModuleToSupabase('staff_alerts', [], currentBranchId || null);
     notify('🧹 Καθαρίστηκαν όλες οι ειδοποιήσεις βάρδιας.');
   };
 
@@ -845,20 +889,22 @@ export function MetricProvider({ children }: { children: React.ReactNode }) {
       const next = prev.map((r) =>
         r.id === id ? { ...r, status: 'Εγκρίθηκε' as const, visibleToPeers: finalVisibility } : r
       );
-      syncStaffRequestsToSupabase(next);
+      syncModuleToSupabase('staff_requests', next, currentBranchId || null);
       return next;
     });
 
     if (target.type === 'Προκαταβολή Μισθού') {
       const parsedAmount = parseFloat((target.dateOrAmount || '').replace(',', '.'));
       if (!isNaN(parsedAmount) && parsedAmount > 0) {
-        setStaffMembers((prev: any[]) =>
-          prev.map((m) =>
+        setStaffMembers((prev: any[]) => {
+          const updated = prev.map((m) =>
             m.name === target.staffName
               ? { ...m, advance: +((Number(m.advance) || 0) + parsedAmount).toFixed(2) }
               : m
-          )
-        );
+          );
+          syncModuleToSupabase('staff', updated, currentBranchId || null);
+          return updated;
+        });
       }
     }
 
@@ -875,7 +921,7 @@ export function MetricProvider({ children }: { children: React.ReactNode }) {
       const next = prev.map((r) =>
         r.id === id ? { ...r, status: 'Απορρίφθηκε' as const, visibleToPeers: false } : r
       );
-      syncStaffRequestsToSupabase(next);
+      syncModuleToSupabase('staff_requests', next, currentBranchId || null);
       return next;
     });
     notify(`✖ Απορρίφθηκε το αίτημα του/της ${target?.staffName || 'εργαζομένου'}.`);
@@ -884,13 +930,12 @@ export function MetricProvider({ children }: { children: React.ReactNode }) {
   const toggleRequestPeerVisibility = (id: number) => {
     setStaffRequests((prev) => {
       const next = prev.map((r) => (r.id === id ? { ...r, visibleToPeers: !r.visibleToPeers } : r));
-      syncStaffRequestsToSupabase(next);
+      syncModuleToSupabase('staff_requests', next, currentBranchId || null);
       return next;
     });
     notify('👁 Ενημερώθηκε η ορατότητα της άδειας/αιτήματος προς τους συναδέλφους.');
   };
 
-  // Αποθήκευση αποκλειστικά στο κλειδί του τρέχοντος λογαριασμού
   useEffect(() => {
     if (typeof window === 'undefined') return;
     if (skipNextSaveRef.current) {
@@ -898,8 +943,14 @@ export function MetricProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     const snapshot: WorkspaceSnapshot = {
+      branches,
       currentBranchId,
+      suppliersList,
+      inventoryList,
+      recipes,
       invoices,
+      fixedCosts,
+      staffMembers,
       zArchive,
       staffRequests,
       staffAlerts,
@@ -918,7 +969,8 @@ export function MetricProvider({ children }: { children: React.ReactNode }) {
     };
     writeAccountWorkspace(activeAccountKey, snapshot);
   }, [
-    activeAccountKey, currentBranchId, invoices, zArchive, staffRequests, staffAlerts,
+    activeAccountKey, branches, currentBranchId, suppliersList, inventoryList,
+    recipes, invoices, fixedCosts, staffMembers, zArchive, staffRequests, staffAlerts,
     cashFloat, physicalDrawerCounted, zPrintedCash, posCards,
     efoodSales, woltSales, boxSales, drawerExpenses, soldProducts,
     safeBoxBalance, bankBalance, employerConfig
@@ -927,7 +979,6 @@ export function MetricProvider({ children }: { children: React.ReactNode }) {
   const [customSupplierOrderQty, setCustomSupplierOrderQty] = useState<{ [itemId: number]: number }>({});
   const [viberPreviewModal, setViberPreviewModal] = useState<{ supplier: string; text: string } | null>(null);
 
-  // Calculations
   const totalTurnover = +(zPrintedCash + posCards + efoodSales + woltSales + boxSales).toFixed(2);
   const totalDeliveryGross = +(efoodSales + woltSales + boxSales).toFixed(2);
 
@@ -950,10 +1001,10 @@ export function MetricProvider({ children }: { children: React.ReactNode }) {
     pureProfitAfterBom: +(totalTurnover - totalSoldBomCost - totalDrawerExpenses).toFixed(2),
   };
 
-  const primeCostMetrics = { primePct: 34.2, laborPct: 18.5, cogsPct: 15.7 };
-  const monthlyBreakEvenTarget = 24000;
+  const primeCostMetrics = { primePct: 0, laborPct: 0, cogsPct: 0 };
+  const monthlyBreakEvenTarget = 0;
   const currentMonthlyTurnover = totalTurnover > 0 ? totalTurnover : 0;
-  const breakEvenProgress = Math.min(100, +((currentMonthlyTurnover / monthlyBreakEvenTarget) * 100).toFixed(1));
+  const breakEvenProgress = 0;
 
   const posVsCashRatio = {
     pos: totalTurnover > 0 ? +((posCards / totalTurnover) * 100).toFixed(1) : 0,
@@ -961,7 +1012,7 @@ export function MetricProvider({ children }: { children: React.ReactNode }) {
   };
 
   const computedRecipes = recipes.map((r) => {
-    const cost = 0.35;
+    const cost = 0;
     const margin = r.price > 0 ? +(((r.price - cost) / r.price) * 100).toFixed(1) : 0;
     return { ...r, cost, margin };
   });
@@ -985,7 +1036,7 @@ export function MetricProvider({ children }: { children: React.ReactNode }) {
 
   const handleSendSupplierOrderFromEmployer = (order: any, method: 'viber' | 'whatsapp') => {
     const lines = order.items.map((i: any) => `• ${i.packsToOrder}x ${i.inv.packName} (${i.inv.item})`).join('\n');
-    const text = `Γεια σας από ${employerConfig.storeName}.\nΝέα Παραγγελία:\n${lines}\nΣύνολο: ~${order.totalCost}€`;
+    const text = `Γεια σας από ${employerConfig.storeName || 'την επιχείρησή μας'}.\nΝέα Παραγγελία:\n${lines}\nΣύνολο: ~${order.totalCost}€`;
     setViberPreviewModal({ supplier: order.supplier, text });
   };
 
@@ -998,7 +1049,7 @@ export function MetricProvider({ children }: { children: React.ReactNode }) {
       value={{
         supabase, authUser, activeAccountKey,
         isAuthenticated, setIsAuthenticated, authRole, setAuthRole, ownerTab, setOwnerTab,
-        branches, currentBranchId, setCurrentBranchId, suppliersList, setSuppliersList,
+        branches, setBranches, currentBranchId, setCurrentBranchId, suppliersList, setSuppliersList,
         inventoryList, setInventoryList, recipes, setRecipes, invoices, setInvoices,
         fixedCosts, setFixedCosts, staffMembers, setStaffMembers, zArchive, setZArchive,
         staffRequests, setStaffRequests, handleApproveStaffRequest, handleRejectStaffRequest,

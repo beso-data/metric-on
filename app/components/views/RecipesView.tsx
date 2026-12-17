@@ -5,8 +5,7 @@ import React, { useState, useMemo } from 'react';
 import { useMetric } from '@/app/context/MetricContext';
 import {
   Utensils, Plus, Trash2, Edit3, X, Layers, Search,
-  AlertTriangle, CheckCircle2, Sparkles, Copy, Calculator,
-  TrendingUp, SlidersHorizontal, ArrowUpRight
+  AlertTriangle, Copy, Calculator, ArrowUpRight
 } from 'lucide-react';
 
 interface RecipeIngredient {
@@ -14,7 +13,7 @@ interface RecipeIngredient {
   name: string;
   quantity: number;
   unit: 'gr' | 'ml' | 'τεμ' | 'σετ';
-  unitCost: number; // κόστος ανά μονάδα (π.χ. ανά gr ή ml ή τεμ)
+  unitCost: number;
 }
 
 interface FullRecipe {
@@ -23,107 +22,37 @@ interface FullRecipe {
   name: string;
   category: 'Καφέδες & Ροφήματα' | 'Snacks & Φαγητό' | 'Ροφήματα & Χυμοί' | 'Γλυκά & Σφολιάτες';
   sellingPrice: number;
-  targetMarginPct: number; // Στόχος περιθωρίου κέρδους %
+  targetMarginPct: number;
   prepTimeSec: number;
   notes?: string;
   ingredients: RecipeIngredient[];
 }
 
-const INITIAL_RECIPES: FullRecipe[] = [
-  {
-    id: 1,
-    code: 'REC-001',
-    name: 'Freddo Espresso',
-    category: 'Καφέδες & Ροφήματα',
-    sellingPrice: 3.50,
-    targetMarginPct: 80,
-    prepTimeSec: 45,
-    notes: 'Διπλή δόση specialty blend, πάγος και χτύπημα αφρογάλατος/κρέμας.',
-    ingredients: [
-      { id: '101', name: 'Καφές Espresso (Beans)', quantity: 18, unit: 'gr', unitCost: 0.022 },
-      { id: '102', name: 'Ποτήρι Takeaway 400ml', quantity: 1, unit: 'τεμ', unitCost: 0.08 },
-      { id: '103', name: 'Καπάκι Διάφανο', quantity: 1, unit: 'τεμ', unitCost: 0.04 },
-      { id: '104', name: 'Καλαμάκι & Χαρτοπετσέτα', quantity: 1, unit: 'σετ', unitCost: 0.03 }
-    ]
-  },
-  {
-    id: 2,
-    code: 'REC-002',
-    name: 'Freddo Cappuccino',
-    category: 'Καφέδες & Ροφήματα',
-    sellingPrice: 3.90,
-    targetMarginPct: 75,
-    prepTimeSec: 60,
-    notes: '18gr espresso + 140ml φρέσκο γάλα για κρύο αφρόγαλα.',
-    ingredients: [
-      { id: '201', name: 'Καφές Espresso (Beans)', quantity: 18, unit: 'gr', unitCost: 0.022 },
-      { id: '202', name: 'Γάλα Φρέσκο 3.5%', quantity: 140, unit: 'ml', unitCost: 0.003 },
-      { id: '203', name: 'Ποτήρι Takeaway 400ml', quantity: 1, unit: 'τεμ', unitCost: 0.08 },
-      { id: '204', name: 'Καπάκι Espresso', quantity: 1, unit: 'τεμ', unitCost: 0.04 },
-      { id: '205', name: 'Καλαμάκι & Χαρτοπετσέτα', quantity: 1, unit: 'σετ', unitCost: 0.03 }
-    ]
-  },
-  {
-    id: 3,
-    code: 'REC-003',
-    name: 'Club Sandwich Classic',
-    category: 'Snacks & Φαγητό',
-    sellingPrice: 7.50,
-    targetMarginPct: 58,
-    prepTimeSec: 240,
-    notes: 'Σερβίρεται με πατάτες τηγανητές και σως σε κουτί takeaway.',
-    ingredients: [
-      { id: '301', name: 'Ψωμί Τοστ (4 φέτες)', quantity: 140, unit: 'gr', unitCost: 0.004 },
-      { id: '302', name: 'Ζαμπόν & Μπέικον', quantity: 90, unit: 'gr', unitCost: 0.012 },
-      { id: '303', name: 'Τυρί Gouda σε φέτες', quantity: 60, unit: 'gr', unitCost: 0.010 },
-      { id: '304', name: 'Ντομάτα & Μαρούλι', quantity: 80, unit: 'gr', unitCost: 0.003 },
-      { id: '305', name: 'Πατάτες Τηγανητές (μερίδα)', quantity: 150, unit: 'gr', unitCost: 0.003 },
-      { id: '306', name: 'Συσκευασία Takeaway Box', quantity: 1, unit: 'τεμ', unitCost: 0.35 }
-    ]
-  }
-];
-
-const INGREDIENT_PRESETS: { label: string; name: string; quantity: number; unit: RecipeIngredient['unit']; unitCost: number }[] = [
-  { label: 'Espresso Beans (18gr)', name: 'Καφές Espresso (Beans)', quantity: 18, unit: 'gr', unitCost: 0.022 },
-  { label: 'Γάλα Φρέσκο (140ml)', name: 'Γάλα Φρέσκο 3.5%', quantity: 140, unit: 'ml', unitCost: 0.003 },
-  { label: 'Γάλα Βρώμης (150ml)', name: 'Γάλα Βρώμης Barista', quantity: 150, unit: 'ml', unitCost: 0.0024 },
-  { label: 'Ποτήρι 400ml (1 τεμ)', name: 'Ποτήρι Takeaway 400ml', quantity: 1, unit: 'τεμ', unitCost: 0.08 },
-  { label: 'Καπάκι (1 τεμ)', name: 'Καπάκι Διάφανο', quantity: 1, unit: 'τεμ', unitCost: 0.04 },
-  { label: 'Σετ Καλαμάκι/Χαρτοπετσέτα', name: 'Καλαμάκι & Χαρτοπετσέτα', quantity: 1, unit: 'σετ', unitCost: 0.03 }
-];
-
 export default function RecipesView() {
   const { notify, setOwnerTab } = useMetric();
 
-  const [recipes, setRecipes] = useState<FullRecipe[]>(INITIAL_RECIPES);
+  const [recipes, setRecipes] = useState<FullRecipe[]>([]);
 
-  // Φίλτρα & Αναζήτηση
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [marginFilter, setMarginFilter] = useState<'ALL' | 'LOW_MARGIN' | 'HIGH_MARGIN'>('ALL');
   const [channelView, setChannelView] = useState<'STORE' | 'DELIVERY_15'>('STORE');
 
-  // Πολλαπλασιαστής δοκιμαστικής παραγωγής (Batch Simulation) ανά συνταγή: { [recipeId]: batchQty }
   const [batchMultiplier, setBatchMultiplier] = useState<{ [recipeId: number]: number }>({});
 
-  // Modal Δημιουργίας / Επεξεργασίας Συνταγής
   const [showModal, setShowModal] = useState(false);
   const [editingRecipeId, setEditingRecipeId] = useState<number | null>(null);
-  const [formCode, setFormCode] = useState('REC-004');
+  const [formCode, setFormCode] = useState('REC-001');
   const [formName, setFormName] = useState('');
   const [formCategory, setFormCategory] = useState<FullRecipe['category']>('Καφέδες & Ροφήματα');
-  const [formSellingPrice, setFormSellingPrice] = useState<number>(3.80);
-  const [formTargetMargin, setFormTargetMargin] = useState<number>(75);
+  const [formSellingPrice, setFormSellingPrice] = useState<number>(0);
+  const [formTargetMargin, setFormTargetMargin] = useState<number>(70);
   const [formPrepTime, setFormPrepTime] = useState<number>(60);
   const [formNotes, setFormNotes] = useState('');
-  const [formIngredients, setFormIngredients] = useState<RecipeIngredient[]>([
-    { id: '1', name: 'Καφές Espresso (Beans)', quantity: 18, unit: 'gr', unitCost: 0.022 }
-  ]);
+  const [formIngredients, setFormIngredients] = useState<RecipeIngredient[]>([]);
 
-  // Βοηθητικός υπολογισμός οικονομικών μιας συνταγής
   const computeRecipeEconomics = (recipe: FullRecipe) => {
     const bomCost = +recipe.ingredients.reduce((acc, ing) => acc + (ing.quantity * ing.unitCost), 0).toFixed(2);
-    // Αν επιλεγεί κανάλι Delivery (15% προμήθεια πλατφόρμας), η καθαρή είσπραξη μειώνεται κατά 15%
     const effectivePrice = channelView === 'DELIVERY_15'
       ? +(recipe.sellingPrice * 0.85).toFixed(2)
       : recipe.sellingPrice;
@@ -131,7 +60,6 @@ export default function RecipesView() {
     const marginPct = effectivePrice > 0 ? +((grossProfit / effectivePrice) * 100).toFixed(1) : 0;
     const isBelowTarget = marginPct < recipe.targetMarginPct;
 
-    // Προτεινόμενη τιμή με βάση τον στόχο margin % και το κανάλι
     const denom = 1 - (recipe.targetMarginPct / 100);
     const rawSuggested = denom > 0 ? bomCost / denom : recipe.sellingPrice;
     const suggestedPrice = channelView === 'DELIVERY_15'
@@ -141,7 +69,6 @@ export default function RecipesView() {
     return { bomCost, effectivePrice, grossProfit, marginPct, isBelowTarget, suggestedPrice };
   };
 
-  // Συνολικά KPIs καταλόγου συνταγών
   const catalogKpis = useMemo(() => {
     if (recipes.length === 0) {
       return { totalCount: 0, avgMargin: 0, avgBomCost: 0, belowTargetCount: 0 };
@@ -165,7 +92,6 @@ export default function RecipesView() {
     };
   }, [recipes, channelView]);
 
-  // Φιλτραρισμένες Συνταγές
   const filteredRecipes = useMemo(() => {
     return recipes.filter((r) => {
       const q = searchQuery.toLowerCase();
@@ -183,23 +109,21 @@ export default function RecipesView() {
     });
   }, [recipes, searchQuery, selectedCategory, marginFilter, channelView]);
 
-  // Άνοιγμα Modal για Νέα Συνταγή
   const handleOpenCreateModal = () => {
     setEditingRecipeId(null);
-    setFormCode(`REC-00${recipes.length + 1}`);
+    setFormCode(`REC-${String(recipes.length + 1).padStart(3, '0')}`);
     setFormName('');
     setFormCategory('Καφέδες & Ροφήματα');
-    setFormSellingPrice(3.80);
-    setFormTargetMargin(75);
+    setFormSellingPrice(0);
+    setFormTargetMargin(70);
     setFormPrepTime(60);
     setFormNotes('');
     setFormIngredients([
-      { id: Date.now().toString(), name: 'Καφές Espresso (Beans)', quantity: 18, unit: 'gr', unitCost: 0.022 }
+      { id: `${Date.now()}`, name: '', quantity: 0, unit: 'gr', unitCost: 0 }
     ]);
     setShowModal(true);
   };
 
-  // Άνοιγμα Modal για Επεξεργασία Υπάρχουσας Συνταγής
   const handleOpenEditModal = (recipe: FullRecipe) => {
     setEditingRecipeId(recipe.id);
     setFormCode(recipe.code);
@@ -213,12 +137,11 @@ export default function RecipesView() {
     setShowModal(true);
   };
 
-  // Αντιγραφή / Κλωνοποίηση Συνταγής (π.χ. Freddo Espresso -> Freddo Espresso Double)
   const handleDuplicateRecipe = (recipe: FullRecipe) => {
     const cloned: FullRecipe = {
       ...recipe,
       id: Date.now(),
-      code: `REC-00${recipes.length + 1}`,
+      code: `REC-${String(recipes.length + 1).padStart(3, '0')}`,
       name: `${recipe.name} (Αντίγραφο)`,
       ingredients: recipe.ingredients.map((ing, idx) => ({
         ...ing,
@@ -226,52 +149,36 @@ export default function RecipesView() {
       }))
     };
     setRecipes([cloned, ...recipes]);
-    notify(`📋 Δημιουργήθηκε αντίγραφο της συνταγής "${recipe.name}" για γρήγορη προσαρμογή!`);
+    notify(`📋 Δημιουργήθηκε αντίγραφο της συνταγής "${recipe.name}".`);
   };
 
-  // Γρήγορη αύξηση τιμής καταλόγου (+0.20€) απευθείας από την κάρτα
   const handleQuickPriceBump = (id: number, delta: number) => {
     setRecipes((prev) =>
       prev.map((r) =>
         r.id === id
-          ? { ...r, sellingPrice: Math.max(0.1, +(r.sellingPrice + delta).toFixed(2)) }
+          ? { ...r, sellingPrice: Math.max(0, +(r.sellingPrice + delta).toFixed(2)) }
           : r
       )
     );
-    notify(`💶 Η τιμή καταλόγου ενημερώθηκε (${delta > 0 ? `+${delta.toFixed(2)}€` : `${delta.toFixed(2)}€`}).`);
+    notify(`💶 Η τιμή καταλόγου ενημερώθηκε.`);
   };
 
-  // Εφαρμογή προτεινόμενης τιμής στόχου margin
   const handleApplySuggestedPrice = (id: number, suggestedPrice: number) => {
     setRecipes((prev) =>
       prev.map((r) => (r.id === id ? { ...r, sellingPrice: suggestedPrice } : r))
     );
-    notify(`🎯 Εφαρμόστηκε η προτεινόμενη τιμή ${suggestedPrice.toFixed(2)} € βάσει στόχου περιθωρίου!`);
+    notify(`🎯 Εφαρμόστηκε η προτεινόμενη τιμή ${suggestedPrice.toFixed(2)} €.`);
   };
 
-  // Διαχείριση γραμμών υλικών μέσα στο Modal
-  const handleAddIngredientRow = (preset?: typeof INGREDIENT_PRESETS[0]) => {
-    if (preset) {
-      setFormIngredients((prev) => [
-        ...prev,
-        {
-          id: `${Date.now()}-${prev.length}`,
-          name: preset.name,
-          quantity: preset.quantity,
-          unit: preset.unit,
-          unitCost: preset.unitCost
-        }
-      ]);
-      return;
-    }
+  const handleAddIngredientRow = () => {
     setFormIngredients((prev) => [
       ...prev,
       {
         id: `${Date.now()}-${prev.length}`,
         name: '',
-        quantity: 1,
+        quantity: 0,
         unit: 'gr',
-        unitCost: 0.01
+        unitCost: 0
       }
     ]);
   };
@@ -286,7 +193,6 @@ export default function RecipesView() {
     setFormIngredients((prev) => prev.filter((ing) => ing.id !== id));
   };
 
-  // Αποθήκευση (Νέα ή Επεξεργασία)
   const handleSaveRecipe = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formName.trim()) {
@@ -309,7 +215,7 @@ export default function RecipesView() {
       name: formName.trim(),
       category: formCategory,
       sellingPrice: Math.max(0, Number(formSellingPrice) || 0),
-      targetMarginPct: Math.min(95, Math.max(5, Number(formTargetMargin) || 70)),
+      targetMarginPct: Math.min(95, Math.max(1, Number(formTargetMargin) || 70)),
       prepTimeSec: Math.max(5, Number(formPrepTime) || 60),
       notes: formNotes.trim(),
       ingredients: validIngredients
@@ -329,7 +235,7 @@ export default function RecipesView() {
 
   const handleDeleteRecipe = (id: number, name: string) => {
     setRecipes((prev) => prev.filter((r) => r.id !== id));
-    notify(`🗑️ Η συνταγή "${name}" διαγράφηκε από το σύστημα BOM.`);
+    notify(`🗑️ Η συνταγή "${name}" διαγράφηκε.`);
   };
 
   const modalPreviewCost = formIngredients.reduce(
@@ -344,7 +250,7 @@ export default function RecipesView() {
 
   return (
     <div className="space-y-6 text-slate-100">
-      
+
       {/* Top Header, KPIs & Interactive Filters */}
       <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-5 shadow-lg">
         <div className="flex flex-col xl:flex-row items-start xl:items-center justify-between gap-4 border-b border-slate-800 pb-5">
@@ -361,12 +267,11 @@ export default function RecipesView() {
               )}
             </div>
             <p className="text-xs text-slate-400 mt-1">
-              Ανάλωση ανά γραμμάριο/ml/τεμάχιο, έλεγχος Prime Cost, προσομοίωση προμηθειών delivery και πλήρης επεξεργασία συνταγών.
+              Ανάλωση ανά γραμμάριο/ml/τεμάχιο, έλεγχος Prime Cost και πλήρης διαχείριση συνταγών από το 0.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Channel Toggle: Κατάστημα vs Delivery 15% */}
             <div className="bg-slate-950 p-1 rounded-xl border border-slate-800 flex gap-1 text-xs">
               <button
                 type="button"
@@ -417,7 +322,7 @@ export default function RecipesView() {
           <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-1">
             <span className="text-xs text-slate-400 block">Κοστολογημένες Συνταγές</span>
             <p className="text-2xl font-black text-white">{catalogKpis.totalCount} Προϊόντα</p>
-            <span className="text-[10px] text-emerald-400 block">Ενεργές συνταγές με ανάλυση BOM</span>
+            <span className="text-[10px] text-emerald-400 block">Συνταγές με ανάλυση BOM</span>
           </div>
 
           <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-1">
@@ -431,7 +336,7 @@ export default function RecipesView() {
           <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-1">
             <span className="text-xs text-slate-400 block">Μέσο Κόστος Υλικών (BOM)</span>
             <p className="text-2xl font-black text-amber-400">{catalogKpis.avgBomCost.toFixed(2)} €</p>
-            <span className="text-[10px] text-slate-500 block">Πρώτες ύλες & υλικά συσκευασίας</span>
+            <span className="text-[10px] text-slate-500 block">Πρώτες ύλες & συσκευασίες</span>
           </div>
 
           <div
@@ -443,7 +348,7 @@ export default function RecipesView() {
               <AlertTriangle className="h-4 w-4 text-amber-400" />
             </div>
             <p className="text-2xl font-black text-amber-400">{catalogKpis.belowTargetCount} Συνταγές</p>
-            <span className="text-[10px] text-slate-400 block">Κλικ για φιλτράρισμα όσων θέλουν ρύθμιση</span>
+            <span className="text-[10px] text-slate-400 block">Κλικ για φιλτράρισμα</span>
           </div>
         </div>
 
@@ -508,15 +413,11 @@ export default function RecipesView() {
 
       {/* Recipes Grid */}
       {filteredRecipes.length === 0 ? (
-        <div className="p-10 rounded-2xl bg-slate-900 border border-slate-800 text-center space-y-2">
-          <p className="text-sm font-bold text-white">Δεν βρέθηκαν συνταγές με αυτά τα φίλτρα.</p>
-          <button
-            type="button"
-            onClick={() => { setSearchQuery(''); setSelectedCategory('ALL'); setMarginFilter('ALL'); }}
-            className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-emerald-400"
-          >
-            Επαναφορά Φίλτρων
-          </button>
+        <div className="p-10 rounded-2xl bg-slate-900 border border-slate-800 text-center space-y-3">
+          <p className="text-sm font-bold text-white">Δεν υπάρχουν καταχωρημένες συνταγές ακόμα.</p>
+          <p className="text-xs text-slate-400">
+            Πατήστε «+ Νέα Συνταγή & BOM» για να δημιουργήσετε τις δικές σας συνταγές από το 0.
+          </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -533,7 +434,6 @@ export default function RecipesView() {
                 className="p-5 rounded-2xl bg-slate-950 border border-slate-800 space-y-4 hover:border-slate-700 transition flex flex-col justify-between shadow-lg"
               >
                 <div className="space-y-4">
-                  {/* Recipe Top Info & Quick Controls */}
                   <div className="flex flex-wrap justify-between items-start gap-3 border-b border-slate-900 pb-3.5">
                     <div>
                       <div className="flex items-center gap-2">
@@ -552,13 +452,11 @@ export default function RecipesView() {
                       </div>
                     </div>
 
-                    {/* Price & Quick Bump Controls */}
                     <div className="text-right space-y-1">
                       <div className="flex items-center justify-end gap-1.5">
                         <button
                           type="button"
                           onClick={() => handleQuickPriceBump(recipe.id, -0.20)}
-                          title="Μείωση τιμής -0.20€"
                           className="h-6 w-6 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 font-mono text-xs font-bold"
                         >
                           -
@@ -569,7 +467,6 @@ export default function RecipesView() {
                         <button
                           type="button"
                           onClick={() => handleQuickPriceBump(recipe.id, 0.20)}
-                          title="Αύξηση τιμής +0.20€"
                           className="h-6 w-6 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 font-mono text-xs font-bold"
                         >
                           +
@@ -583,7 +480,6 @@ export default function RecipesView() {
                     </div>
                   </div>
 
-                  {/* Financial Metrics Box */}
                   <div className="grid grid-cols-3 gap-2 text-xs bg-slate-900/70 p-3 rounded-xl border border-slate-800/80 text-center">
                     <div>
                       <span className="text-slate-500 block text-[10px]">Κόστος BOM (Prime):</span>
@@ -603,7 +499,6 @@ export default function RecipesView() {
                     </div>
                   </div>
 
-                  {/* Target Margin Alert & Suggestion */}
                   {isBelowTarget && (
                     <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 flex flex-wrap items-center justify-between gap-2 text-[11px]">
                       <div className="flex items-center gap-1.5 text-amber-300">
@@ -622,7 +517,6 @@ export default function RecipesView() {
                     </div>
                   )}
 
-                  {/* Batch / Production Simulation Bar */}
                   <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-900/50 px-3 py-2 rounded-xl border border-slate-800/70 text-[11px]">
                     <div className="flex items-center gap-2">
                       <Calculator className="h-3.5 w-3.5 text-blue-400" />
@@ -648,12 +542,11 @@ export default function RecipesView() {
                     </div>
                   </div>
 
-                  {/* Ingredients Breakdown Table */}
                   <div className="space-y-2">
                     <span className="text-[11px] text-slate-400 font-bold flex items-center gap-1.5">
                       <Layers className="h-3.5 w-3.5 text-emerald-400" />
                       <span>
-                        Ανάλυση Συστατικών & Υλικών Συσκευασίας {batchQty > 1 ? `(για ${batchQty} τεμ.)` : '(ανά 1 τεμ.)'}:
+                        Ανάλυση Συστατικών & Συσκευασίας {batchQty > 1 ? `(για ${batchQty} τεμ.)` : '(ανά 1 τεμ.)'}:
                       </span>
                     </span>
                     <div className="bg-slate-900 rounded-xl border border-slate-800 overflow-hidden text-xs">
@@ -687,10 +580,9 @@ export default function RecipesView() {
                   </div>
                 </div>
 
-                {/* Footer Actions: Edit, Clone, Delete */}
                 <div className="flex flex-wrap justify-between items-center gap-2 pt-3 border-t border-slate-900 text-xs">
                   <span className="text-[10px] text-slate-500 truncate max-w-[220px]" title={recipe.notes}>
-                    {recipe.notes || 'Συνδεδεμένο με live αφαίρεση stock αποθήκης'}
+                    {recipe.notes || ''}
                   </span>
 
                   <div className="flex items-center gap-1.5">
@@ -705,7 +597,6 @@ export default function RecipesView() {
                     <button
                       type="button"
                       onClick={() => handleDuplicateRecipe(recipe)}
-                      title="Αντιγραφή Συνταγής"
                       className="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 transition"
                     >
                       <Copy className="h-3.5 w-3.5" />
@@ -713,7 +604,6 @@ export default function RecipesView() {
                     <button
                       type="button"
                       onClick={() => handleDeleteRecipe(recipe.id, recipe.name)}
-                      title="Διαγραφή Συνταγής"
                       className="px-2.5 py-1.5 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500/20 border border-red-500/30 font-bold flex items-center gap-1 transition"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -744,9 +634,6 @@ export default function RecipesView() {
                       : 'Δημιουργία Νέας Συνταγής & Ανάλυσης BOM'}
                   </span>
                 </h3>
-                <p className="text-[11px] text-slate-400">
-                  Ρυθμίστε τιμή καταλόγου, στόχο περιθωρίου κέρδους και αναλυτικά υλικά με μονάδες μέτρησης.
-                </p>
               </div>
               <button
                 type="button"
@@ -757,7 +644,6 @@ export default function RecipesView() {
               </button>
             </div>
 
-            {/* Basic Recipe Info */}
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 text-xs bg-slate-950/70 p-4 rounded-xl border border-slate-800">
               <div className="sm:col-span-3">
                 <label className="text-slate-400 block mb-1 font-bold">Κωδικός:</label>
@@ -776,7 +662,6 @@ export default function RecipesView() {
                   required
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
-                  placeholder="π.χ. Freddo Espresso Double"
                   className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white font-bold"
                 />
               </div>
@@ -831,18 +716,16 @@ export default function RecipesView() {
               </div>
 
               <div className="sm:col-span-12">
-                <label className="text-slate-400 block mb-1">Σημειώσεις Παρασκευής / Σερβιρίσματος:</label>
+                <label className="text-slate-400 block mb-1">Σημειώσεις Παρασκευής:</label>
                 <input
                   type="text"
                   value={formNotes}
                   onChange={(e) => setFormNotes(e.target.value)}
-                  placeholder="Προαιρετική σημείωση για τον barista ή την κουζίνα..."
                   className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-200"
                 />
               </div>
             </div>
 
-            {/* Live Economics Preview Strip inside Modal */}
             <div className="grid grid-cols-3 gap-3 p-3 rounded-xl bg-slate-950 border border-slate-800 text-center text-xs">
               <div>
                 <span className="text-slate-500 text-[10px] block">Υπολογιζόμενο Κόστος BOM</span>
@@ -858,7 +741,6 @@ export default function RecipesView() {
               </div>
             </div>
 
-            {/* Dynamic Ingredients & Presets */}
             <div className="space-y-3 bg-slate-950 p-4 rounded-xl border border-slate-800">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-extrabold text-slate-300">
@@ -866,27 +748,12 @@ export default function RecipesView() {
                 </span>
                 <button
                   type="button"
-                  onClick={() => handleAddIngredientRow()}
+                  onClick={handleAddIngredientRow}
                   className="px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 font-extrabold text-xs flex items-center gap-1 transition"
                 >
                   <Plus className="h-3.5 w-3.5" />
-                  <span>+ Κενή Γραμμή Υλικού</span>
+                  <span>+ Προσθήκη Υλικού</span>
                 </button>
-              </div>
-
-              {/* Quick Preset Chips */}
-              <div className="flex flex-wrap gap-1.5 pb-1">
-                <span className="text-[10px] text-slate-500 self-center mr-1">Γρήγορη προσθήκη:</span>
-                {INGREDIENT_PRESETS.map((preset) => (
-                  <button
-                    key={preset.label}
-                    type="button"
-                    onClick={() => handleAddIngredientRow(preset)}
-                    className="px-2 py-1 rounded-md bg-slate-900 hover:bg-slate-800 text-[10px] text-slate-300 border border-slate-800 transition"
-                  >
-                    + {preset.label}
-                  </button>
-                ))}
               </div>
 
               <div className="space-y-2 max-h-60 overflow-y-auto pr-1">

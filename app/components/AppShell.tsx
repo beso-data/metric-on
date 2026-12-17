@@ -73,6 +73,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     );
   }
 
+  const cleanViberPhone = (employerConfig?.senderViberPhone || '').replace(/^\+/, '').trim();
+
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex font-sans selection:bg-emerald-500 selection:text-slate-950">
 
@@ -93,10 +95,20 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 <span className="text-[10px] px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 font-bold uppercase">Viber Dispatch</span>
                 <h3 className="text-base font-extrabold text-white mt-1">Αποστολή σε {viberPreviewModal.supplier}</h3>
               </div>
-              <button onClick={() => setViberPreviewModal(null)} className="text-slate-400 hover:text-white"><X className="h-4 w-4" /></button>
+              <button type="button" onClick={() => setViberPreviewModal(null)} className="text-slate-400 hover:text-white">
+                <X className="h-4 w-4" />
+              </button>
             </div>
             <textarea rows={7} readOnly value={viberPreviewModal.text} className="w-full rounded-xl bg-slate-950 border border-slate-800 p-3 text-xs text-emerald-300 font-mono" />
-            <button onClick={() => { navigator.clipboard.writeText(viberPreviewModal.text); setViberPreviewModal(null); notify('Αντιγράφηκε!'); }} className="w-full py-3 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs">
+            <button
+              type="button"
+              onClick={() => {
+                navigator.clipboard.writeText(viberPreviewModal.text);
+                setViberPreviewModal(null);
+                notify('Αντιγράφηκε!');
+              }}
+              className="w-full py-3 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs"
+            >
               Αντιγραφή & Κλείσιμο
             </button>
           </div>
@@ -138,18 +150,24 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 <Building2 className="h-3 w-3 text-emerald-400" />
                 <span>Ενεργό Κατάστημα</span>
               </label>
-              <select
-                value={currentBranchId}
-                onChange={(e) => {
-                  setCurrentBranchId(e.target.value);
-                  notify('Αλλαγή ενεργού καταστήματος!');
-                }}
-                className="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs font-bold text-white"
-              >
-                {branches.map((b) => (
-                  <option key={b.id} value={b.id}>{b.name}</option>
-                ))}
-              </select>
+              {branches && branches.length > 0 ? (
+                <select
+                  value={currentBranchId}
+                  onChange={(e) => {
+                    setCurrentBranchId(e.target.value);
+                    notify('Αλλαγή ενεργού καταστήματος!');
+                  }}
+                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs font-bold text-white"
+                >
+                  {branches.map((b) => (
+                    <option key={b.id} value={b.id}>{b.name}</option>
+                  ))}
+                </select>
+              ) : (
+                <div className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-xs text-slate-500">
+                  Δεν έχει οριστεί κατάστημα
+                </div>
+              )}
             </div>
 
             <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
@@ -216,7 +234,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           <div>
             <h1 className="text-lg font-extrabold tracking-tight text-white">Metric•On</h1>
             <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-bold">
-              👑 SaaS ERP v2.0
+              SaaS ERP v2.0
             </span>
           </div>
         </div>
@@ -226,18 +244,24 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             <Building2 className="h-3 w-3 text-emerald-400" />
             <span>Ενεργό Κατάστημα (Branch)</span>
           </label>
-          <select
-            value={currentBranchId}
-            onChange={(e) => {
-              setCurrentBranchId(e.target.value);
-              notify('Αλλαγή ενεργού καταστήματος!');
-            }}
-            className="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs font-bold text-white"
-          >
-            {branches.map((b) => (
-              <option key={b.id} value={b.id}>{b.name}</option>
-            ))}
-          </select>
+          {branches && branches.length > 0 ? (
+            <select
+              value={currentBranchId}
+              onChange={(e) => {
+                setCurrentBranchId(e.target.value);
+                notify('Αλλαγή ενεργού καταστήματος!');
+              }}
+              className="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs font-bold text-white"
+            >
+              {branches.map((b) => (
+                <option key={b.id} value={b.id}>{b.name}</option>
+              ))}
+            </select>
+          ) : (
+            <div className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-xs text-slate-500">
+              Δεν έχει οριστεί κατάστημα
+            </div>
+          )}
         </div>
 
         <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
@@ -247,6 +271,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             return (
               <button
                 key={tab.id}
+                type="button"
                 onClick={() => setOwnerTab(tab.id)}
                 className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition ${
                   isActive
@@ -265,7 +290,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={() => {
                 setAuthRole('staff');
-                notify('📱 Άνοιξε το Staff Portal (Περιβάλλον Βάρδιας Προσωπικού).');
+                notify('Άνοιξε το Staff Portal (Περιβάλλον Βάρδιας Προσωπικού).');
               }}
               className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-extrabold text-blue-300 bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/30 transition"
             >
@@ -278,9 +303,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         <div className="p-4 border-t border-slate-800 text-[11px] text-slate-400 space-y-2">
           <div className="flex items-center justify-between">
             <span>Ρόλος:</span>
-            <strong className="text-emerald-400">{authRole === 'owner' ? '👑 Διαχειριστής' : '📱 Προσωπικό'}</strong>
+            <strong className="text-emerald-400">{authRole === 'owner' ? 'Διαχειριστής' : 'Προσωπικό'}</strong>
           </div>
           <button
+            type="button"
             onClick={handleLogout}
             className="w-full py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 font-bold text-xs border border-rose-500/30 flex items-center justify-center gap-1.5"
           >
@@ -304,20 +330,36 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             </button>
             <div className="min-w-0">
               <h2 className="text-sm font-extrabold text-white truncate">
-                {navItems.find((n) => n.id === ownerTab)?.label} • <span className="text-emerald-400">{employerConfig.storeName}</span>
+                {navItems.find((n) => n.id === ownerTab)?.label}
+                {employerConfig?.storeName ? (
+                  <>
+                    {' '}• <span className="text-emerald-400">{employerConfig.storeName}</span>
+                  </>
+                ) : null}
               </h2>
-              <p className="text-[11px] text-slate-400 truncate">{employerConfig.legalTitle} (ΑΦΜ: {employerConfig.afm})</p>
+              {(employerConfig?.legalTitle || employerConfig?.afm) && (
+                <p className="text-[11px] text-slate-400 truncate">
+                  {employerConfig?.legalTitle || ''}
+                  {employerConfig?.afm ? ` (ΑΦΜ: ${employerConfig.afm})` : ''}
+                </p>
+              )}
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="hidden md:inline-flex items-center gap-1.5 text-xs text-slate-300 bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800">
-              <Phone className="h-3.5 w-3.5 text-purple-400" />
-              <span>Viber: <strong className="text-white">+{employerConfig.senderViberPhone}</strong></span>
-            </span>
-            <button onClick={handleGenerateSampleZPdf} className="flex items-center gap-1.5 px-2.5 lg:px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 font-bold text-xs shrink-0">
+            {cleanViberPhone && (
+              <span className="hidden md:inline-flex items-center gap-1.5 text-xs text-slate-300 bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800">
+                <Phone className="h-3.5 w-3.5 text-purple-400" />
+                <span>Viber: <strong className="text-white">+{cleanViberPhone}</strong></span>
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={handleGenerateSampleZPdf}
+              className="flex items-center gap-1.5 px-2.5 lg:px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 font-bold text-xs shrink-0"
+            >
               <Printer className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">🖨️ Δοκιμαστικό PDF Ζ</span>
+              <span className="hidden sm:inline">Δοκιμαστικό PDF Ζ</span>
               <span className="sm:hidden">PDF Ζ</span>
             </button>
           </div>

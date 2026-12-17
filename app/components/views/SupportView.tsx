@@ -79,17 +79,9 @@ export default function SupportView() {
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [openFaqIds, setOpenFaqIds] = useState<{ [id: string]: boolean }>({ 'faq-1': true });
 
-  // Φόρμα σημειώσεων / ερωτημάτων εργοδότη
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
-  const [notes, setNotes] = useState<SupportNote[]>([
-    {
-      id: 1,
-      subject: 'Έλεγχος προμηθειών delivery & πάγιων',
-      message: 'Υπενθύμιση ελέγχου λογαριασμών ρεύματος/τηλεφωνίας και συμφωνίας POS στο τέλος του μήνα.',
-      createdAt: '19/11/2026'
-    }
-  ]);
+  const [notes, setNotes] = useState<SupportNote[]>([]);
 
   const filteredFaqs = useMemo(() => {
     return FAQ_ENTRIES.filter((item) => {
@@ -126,7 +118,7 @@ export default function SupportView() {
 
   return (
     <div className="space-y-6 text-slate-100">
-      
+
       {/* Top Header & Quick Guide Cards */}
       <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-5 shadow-lg">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-800 pb-5">
@@ -138,7 +130,7 @@ export default function SupportView() {
               </h2>
             </div>
             <p className="text-xs text-slate-400 mt-1">
-              Πρακτικός οδηγός καθημερινής χρήσης για {employerConfig?.storeName || 'blysscafe Athens'}, συχνές ερωτήσεις και σημειώσεις διαχείρισης.
+              Πρακτικός οδηγός καθημερινής χρήσης{employerConfig?.storeName ? ` για ${employerConfig.storeName}` : ''}, συχνές ερωτήσεις και σημειώσεις διαχείρισης.
             </p>
           </div>
 
@@ -188,7 +180,7 @@ export default function SupportView() {
 
       {/* Main Content: Interactive FAQ & Notes Form */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        
+
         {/* Left 7 cols: Searchable FAQ */}
         <div className="lg:col-span-7 p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4 shadow-lg">
           <div className="border-b border-slate-800 pb-3 space-y-3">
@@ -320,15 +312,19 @@ export default function SupportView() {
           </form>
 
           <div className="space-y-2.5 pt-2 text-xs">
-            {notes.map((n) => (
-              <div key={n.id} className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1">
-                <div className="flex items-center justify-between">
-                  <span className="font-extrabold text-white">{n.subject}</span>
-                  <span className="text-[10px] font-mono text-slate-500">{n.createdAt}</span>
+            {notes.length === 0 ? (
+              <p className="text-slate-500 py-2">Δεν υπάρχουν καταχωρημένες σημειώσεις ακόμα.</p>
+            ) : (
+              notes.map((n) => (
+                <div key={n.id} className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1">
+                  <div className="flex items-center justify-between">
+                    <span className="font-extrabold text-white">{n.subject}</span>
+                    <span className="text-[10px] font-mono text-slate-500">{n.createdAt}</span>
+                  </div>
+                  <p className="text-[11px] text-slate-400 leading-relaxed">{n.message}</p>
                 </div>
-                <p className="text-[11px] text-slate-400 leading-relaxed">{n.message}</p>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
 

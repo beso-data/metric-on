@@ -32,59 +32,6 @@ interface FixedExpenseItem {
   status: 'Pending' | 'Paid';
 }
 
-const DEFAULT_FIXED_EXPENSES: FixedExpenseItem[] = [
-  {
-    id: 1,
-    title: 'Ενοίκιο Καταστήματος Κολωνακίου',
-    category: 'Ενοίκιο',
-    billingDay: 5,
-    amount: 1650.00,
-    vatRate: 0,
-    paymentMethod: 'Τράπεζα',
-    status: 'Paid'
-  },
-  {
-    id: 2,
-    title: 'Ρεύμα (ΔΕΗ / Πάροχος Ενέργειας)',
-    category: 'Ενέργεια & Ύδρευση',
-    billingDay: 18,
-    amount: 420.00,
-    vatRate: 24,
-    paymentMethod: 'Πάγια Εντολή',
-    status: 'Pending'
-  },
-  {
-    id: 3,
-    title: 'Λογιστικό Γραφείο & Μισθοδοσία ΕΡΓΑΝΗ',
-    category: 'Λογιστήριο & Νομικά',
-    billingDay: 25,
-    amount: 280.00,
-    vatRate: 24,
-    paymentMethod: 'Τράπεζα',
-    status: 'Pending'
-  },
-  {
-    id: 4,
-    title: 'Ίντερνετ, Τηλεφωνία & Συνδρομή POS',
-    category: 'Τηλεπικοινωνίες & POS',
-    billingDay: 20,
-    amount: 95.00,
-    vatRate: 24,
-    paymentMethod: 'Πάγια Εντολή',
-    status: 'Paid'
-  },
-  {
-    id: 5,
-    title: 'ΕΥΔΑΠ (Ύδρευση & Αποχέτευση)',
-    category: 'Ενέργεια & Ύδρευση',
-    billingDay: 22,
-    amount: 68.00,
-    vatRate: 13,
-    paymentMethod: 'Πάγια Εντολή',
-    status: 'Pending'
-  }
-];
-
 export default function InvoicesView() {
   const {
     invoices,
@@ -100,19 +47,19 @@ export default function InvoicesView() {
   const normalizedInvoices: ManagedInvoice[] = useMemo(() => {
     return (invoices || []).map((inv: any) => ({
       id: inv.id,
-      supplier: inv.supplier || 'Προμηθευτής',
+      supplier: inv.supplier || '',
       category: inv.category || 'Πρώτες Ύλες & Καφέδες',
       date: inv.date || new Date().toLocaleDateString('el-GR'),
-      dueDate: inv.dueDate || '2026-12-01',
+      dueDate: inv.dueDate || '',
       amount: Number(inv.amount) || 0,
-      vat: inv.vat !== undefined ? Number(inv.vat) : +((Number(inv.amount) || 0) * 0.24 / 1.24).toFixed(2),
+      vat: inv.vat !== undefined ? Number(inv.vat) : 0,
       status: inv.status === 'Paid' ? 'Paid' : 'Pending',
       paymentMethod: inv.paymentMethod || 'Τράπεζα',
       notes: inv.notes || ''
     }));
   }, [invoices]);
 
-  const [fixedList, setFixedList] = useState<FixedExpenseItem[]>(DEFAULT_FIXED_EXPENSES);
+  const [fixedList, setFixedList] = useState<FixedExpenseItem[]>([]);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'Pending' | 'Paid'>('ALL');
@@ -120,13 +67,13 @@ export default function InvoicesView() {
 
   const [showInvoiceModal, setShowInvoiceModal] = useState(false);
   const [editingInvoiceOriginalId, setEditingInvoiceOriginalId] = useState<string | null>(null);
-  const [invCode, setInvCode] = useState('ΤΔΑ-');
-  const [invSupplier, setInvSupplier] = useState('Taf Coffee');
+  const [invCode, setInvCode] = useState('');
+  const [invSupplier, setInvSupplier] = useState('');
   const [invCategory, setInvCategory] = useState<ManagedInvoice['category']>('Πρώτες Ύλες & Καφέδες');
   const [invDate, setInvDate] = useState(new Date().toLocaleDateString('el-GR'));
-  const [invDueDate, setInvDueDate] = useState('2026-12-10');
-  const [invAmount, setInvAmount] = useState<number>(350);
-  const [invVat, setInvVat] = useState<number>(+(350 * 0.13 / 1.13).toFixed(2));
+  const [invDueDate, setInvDueDate] = useState('');
+  const [invAmount, setInvAmount] = useState<number>(0);
+  const [invVat, setInvVat] = useState<number>(0);
   const [invPaymentMethod, setInvPaymentMethod] = useState<ManagedInvoice['paymentMethod']>('Τράπεζα');
   const [invStatus, setInvStatus] = useState<'Pending' | 'Paid'>('Pending');
   const [invNotes, setInvNotes] = useState('');
@@ -135,8 +82,8 @@ export default function InvoicesView() {
   const [editingFixedId, setEditingFixedId] = useState<number | null>(null);
   const [fixTitle, setFixTitle] = useState('');
   const [fixCategory, setFixCategory] = useState<FixedExpenseItem['category']>('Ενέργεια & Ύδρευση');
-  const [fixBillingDay, setFixBillingDay] = useState<number>(15);
-  const [fixAmount, setFixAmount] = useState<number>(150);
+  const [fixBillingDay, setFixBillingDay] = useState<number>(1);
+  const [fixAmount, setFixAmount] = useState<number>(0);
   const [fixVatRate, setFixVatRate] = useState<0 | 13 | 24>(24);
   const [fixPaymentMethod, setFixPaymentMethod] = useState<FixedExpenseItem['paymentMethod']>('Τράπεζα');
   const [fixStatus, setFixStatus] = useState<'Pending' | 'Paid'>('Pending');
@@ -175,13 +122,13 @@ export default function InvoicesView() {
       return acc + (f.amount * (f.vatRate / 100)) / (1 + f.vatRate / 100);
     }, 0);
 
-    const monthlyTurnover = Number(currentMonthlyTurnover) || 16850;
+    const monthlyTurnover = Number(currentMonthlyTurnover) || 0;
     const estDeliveryCommissionsMonthly = +(
       ((Number(platformCommissions?.efoodCommission) || 0) +
         (Number(platformCommissions?.woltCommission) || 0)) * 20
     ).toFixed(2);
-    const estCogsMonthly = +((monthlyTurnover * (Number(primeCostMetrics?.cogsPct) || 15.7)) / 100).toFixed(2);
-    const estPayrollMonthly = Number(storePayrollTotals?.trueMonthlyCost) || 5850;
+    const estCogsMonthly = +((monthlyTurnover * (Number(primeCostMetrics?.cogsPct) || 0)) / 100).toFixed(2);
+    const estPayrollMonthly = Number(storePayrollTotals?.trueMonthlyCost) || 0;
     const netMonthlyResult = +(
       monthlyTurnover -
       estDeliveryCommissionsMonthly -
@@ -205,7 +152,6 @@ export default function InvoicesView() {
     };
   }, [normalizedInvoices, fixedList, currentMonthlyTurnover, platformCommissions, primeCostMetrics, storePayrollTotals]);
 
-// Εξαγωγή Αναφοράς Λογιστή σε CSV (Καθαρά Ελληνικά & Στήλες στο Excel)
   const handleExportAccountantCsv = () => {
     const esc = (val: string | number) => {
       const str = String(val ?? '').replace(/"/g, '""');
@@ -227,7 +173,7 @@ export default function InvoicesView() {
       [
         'P&L ΜΗΝΑ',
         'Τζίρος Μήνα',
-        employerConfig?.storeName || 'blysscafe Athens',
+        employerConfig?.storeName || 'Επιχείρηση',
         'Τρέχων Μήνας',
         fmtNum(0),
         fmtNum(metrics.monthlyTurnover),
@@ -313,20 +259,21 @@ export default function InvoicesView() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `Anafora_Logistiriou_${employerConfig?.afm || 'blysscafe'}.csv`;
+    a.download = `Anafora_Logistiriou_${employerConfig?.afm || 'workspace'}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    notify('📥 Κατέβηκε η αναφορά λογιστηρίου (.csv) με καθαρά ελληνικά!');
+    notify('📥 Κατέβηκε η αναφορά λογιστηρίου (.csv)!');
   };
+
   const handleOpenNewInvoice = () => {
     setEditingInvoiceOriginalId(null);
-    setInvCode(`ΤΔΑ-${Math.floor(1000 + Math.random() * 9000)}`);
-    setInvSupplier('Taf Coffee');
+    setInvCode('');
+    setInvSupplier('');
     setInvCategory('Πρώτες Ύλες & Καφέδες');
     setInvDate(new Date().toLocaleDateString('el-GR'));
-    setInvDueDate('2026-12-10');
-    setInvAmount(320.00);
-    setInvVat(+(320 * 0.13 / 1.13).toFixed(2));
+    setInvDueDate('');
+    setInvAmount(0);
+    setInvVat(0);
     setInvPaymentMethod('Τράπεζα');
     setInvStatus('Pending');
     setInvNotes('');
@@ -402,15 +349,15 @@ export default function InvoicesView() {
 
   const handleDeleteInvoice = (id: string) => {
     setInvoices(normalizedInvoices.filter((i) => i.id !== id));
-    notify(`🗑️ Το τιμολόγιο ${id} διαγράγράφηκε.`);
+    notify(`🗑️ Το τιμολόγιο ${id} διαγράφηκε.`);
   };
 
   const handleOpenNewFixed = () => {
     setEditingFixedId(null);
     setFixTitle('');
     setFixCategory('Ενέργεια & Ύδρευση');
-    setFixBillingDay(15);
-    setFixAmount(150);
+    setFixBillingDay(1);
+    setFixAmount(0);
     setFixVatRate(24);
     setFixPaymentMethod('Τράπεζα');
     setFixStatus('Pending');
@@ -478,7 +425,7 @@ export default function InvoicesView() {
 
   return (
     <div className="space-y-6 text-slate-100">
-      
+
       {/* Top Header & Primary Actions */}
       <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-5 shadow-lg">
         <div className="flex flex-col xl:flex-row items-start xl:items-center justify-between gap-4 border-b border-slate-800 pb-5">
@@ -495,7 +442,7 @@ export default function InvoicesView() {
               )}
             </div>
             <p className="text-xs text-slate-400 mt-1">
-              Πλήρης διαχείριση παραστατικών, μηνιαίων παγίων, συνοπτικού μηνιαίου P&L και εξαγωγή αναφοράς για τον λογιστή.
+              Διαχείριση παραστατικών, μηνιαίων παγίων, συνοπτικού μηνιαίου P&L και εξαγωγή αναφοράς για τον λογιστή.
             </p>
           </div>
 
@@ -565,7 +512,7 @@ export default function InvoicesView() {
         </div>
       </div>
 
-      {/* Μηνιαία Σύνοψη P&L (Αποτελέσματα Χρήσης) */}
+      {/* Μηνιαία Σύνοψη P&L */}
       <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4 shadow-lg">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
           <div>
@@ -574,7 +521,7 @@ export default function InvoicesView() {
               <span>Συνοπτική Μηνιαία Εικόνα Αποτελεσμάτων (P&L)</span>
             </h3>
             <p className="text-[11px] text-slate-400">
-              Ενδεικτική μηνιαία σύνοψη εσόδων και βασικών εξόδων λειτουργίας για γρήγορο έλεγχο από τον εργοδότη.
+              Μηνιαία σύνοψη εσόδων και βασικών εξόδων λειτουργίας.
             </p>
           </div>
           <span className="text-xs font-mono font-bold text-slate-400">
@@ -640,9 +587,6 @@ export default function InvoicesView() {
               <Layers className="h-4 w-4 text-emerald-400" />
               <span>1. Παραστατικά & Τιμολόγια Προμηθευτών ({filteredInvoices.length})</span>
             </h3>
-            <p className="text-[11px] text-slate-400">
-              Πατήστε «Επεξεργασία» για αλλαγή ποσών/ημερομηνιών, «Εξόφληση» για κλείσιμο οφειλής ή διαγραφή.
-            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -706,7 +650,7 @@ export default function InvoicesView() {
               {filteredInvoices.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="p-6 text-center text-slate-500">
-                    Δεν βρέθηκαν τιμολόγια με τα επιλεγμένα κριτήρια.
+                    Δεν υπάρχουν καταχωρημένα τιμολόγια ακόμα.
                   </td>
                 </tr>
               ) : (
@@ -726,7 +670,9 @@ export default function InvoicesView() {
                     </td>
                     <td className="p-3.5 font-mono text-slate-400">
                       <span className="block">Έκδοση: {inv.date}</span>
-                      <span className="text-[10px] text-amber-400/90 block">Λήξη: {inv.dueDate}</span>
+                      {inv.dueDate && (
+                        <span className="text-[10px] text-amber-400/90 block">Λήξη: {inv.dueDate}</span>
+                      )}
                     </td>
                     <td className="p-3.5 text-slate-300">{inv.paymentMethod}</td>
                     <td className="p-3.5 font-mono text-right text-blue-400">{(inv.vat || 0).toFixed(2)} €</td>
@@ -759,7 +705,6 @@ export default function InvoicesView() {
                       <button
                         type="button"
                         onClick={() => handleOpenEditInvoice(inv)}
-                        title="Επεξεργασία Τιμολογίου"
                         className="p-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white border border-slate-700 transition inline-flex items-center"
                       >
                         <Edit3 className="h-3.5 w-3.5" />
@@ -767,7 +712,6 @@ export default function InvoicesView() {
                       <button
                         type="button"
                         onClick={() => handleDeleteInvoice(inv.id)}
-                        title="Διαγραφή Τιμολογίου"
                         className="p-1.5 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500/20 border border-red-500/25 transition inline-flex items-center"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -789,9 +733,6 @@ export default function InvoicesView() {
               <Landmark className="h-4 w-4 text-blue-400" />
               <span>2. Μηνιαία Πάγια Λειτουργικά Έξοδα ({fixedList.length} πάγια)</span>
             </h3>
-            <p className="text-[11px] text-slate-400">
-              Επαναλαμβανόμενα έξοδα έδρας & λειτουργίας (ενοίκιο, ρεύμα, ύδρευση, λογιστήριο, POS) με δυνατότητα επεξεργασίας & εξόφλησης.
-            </p>
           </div>
           <span className="text-xs font-mono font-bold text-blue-300 bg-blue-500/10 px-3 py-1.5 rounded-xl border border-blue-500/30">
             Σύνολο Παγίων Μήνα: {metrics.fixedMonthlyTotal.toFixed(2)} €
@@ -812,55 +753,61 @@ export default function InvoicesView() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60">
-              {fixedList.map((fix) => (
-                <tr key={fix.id} className="hover:bg-slate-900/40 transition">
-                  <td className="p-3.5 font-bold text-white">{fix.title}</td>
-                  <td className="p-3.5 text-slate-400">{fix.category}</td>
-                  <td className="p-3.5 text-center font-mono text-slate-300">Κάθε {fix.billingDay}η</td>
-                  <td className="p-3.5 text-slate-300">{fix.paymentMethod}</td>
-                  <td className="p-3.5 font-mono font-black text-right text-white">{fix.amount.toFixed(2)} €</td>
-                  <td className="p-3.5 text-center">
-                    <span
-                      className={`px-2.5 py-1 rounded-lg text-[10px] font-extrabold border ${
-                        fix.status === 'Paid'
-                          ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
-                          : 'bg-amber-500/10 text-amber-400 border-amber-500/30'
-                      }`}
-                    >
-                      {fix.status === 'Paid' ? 'Εξοφλημένο' : 'Εκκρεμεί'}
-                    </span>
-                  </td>
-                  <td className="p-3.5 text-right space-x-1.5 whitespace-nowrap">
-                    <button
-                      type="button"
-                      onClick={() => handleToggleFixedStatus(fix.id)}
-                      className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition border ${
-                        fix.status === 'Paid'
-                          ? 'bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 border-amber-500/30'
-                          : 'bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 border-emerald-500/30'
-                      }`}
-                    >
-                      {fix.status === 'Paid' ? 'Ακύρωση' : 'Εξόφληση'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleOpenEditFixed(fix)}
-                      title="Επεξεργασία Παγίου"
-                      className="p-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white border border-slate-700 transition inline-flex items-center"
-                    >
-                      <Edit3 className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteFixedExpense(fix.id, fix.title)}
-                      title="Διαγραφή Παγίου"
-                      className="p-1.5 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500/20 border border-red-500/25 transition inline-flex items-center"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+              {fixedList.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="p-6 text-center text-slate-500">
+                    Δεν υπάρχουν καταχωρημένα πάγια έξοδα ακόμα.
                   </td>
                 </tr>
-              ))}
+              ) : (
+                fixedList.map((fix) => (
+                  <tr key={fix.id} className="hover:bg-slate-900/40 transition">
+                    <td className="p-3.5 font-bold text-white">{fix.title}</td>
+                    <td className="p-3.5 text-slate-400">{fix.category}</td>
+                    <td className="p-3.5 text-center font-mono text-slate-300">Κάθε {fix.billingDay}η</td>
+                    <td className="p-3.5 text-slate-300">{fix.paymentMethod}</td>
+                    <td className="p-3.5 font-mono font-black text-right text-white">{fix.amount.toFixed(2)} €</td>
+                    <td className="p-3.5 text-center">
+                      <span
+                        className={`px-2.5 py-1 rounded-lg text-[10px] font-extrabold border ${
+                          fix.status === 'Paid'
+                            ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+                            : 'bg-amber-500/10 text-amber-400 border-amber-500/30'
+                        }`}
+                      >
+                        {fix.status === 'Paid' ? 'Εξοφλημένο' : 'Εκκρεμεί'}
+                      </span>
+                    </td>
+                    <td className="p-3.5 text-right space-x-1.5 whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleFixedStatus(fix.id)}
+                        className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition border ${
+                          fix.status === 'Paid'
+                            ? 'bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 border-amber-500/30'
+                            : 'bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 border-emerald-500/30'
+                        }`}
+                      >
+                        {fix.status === 'Paid' ? 'Ακύρωση' : 'Εξόφληση'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEditFixed(fix)}
+                        className="p-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white border border-slate-700 transition inline-flex items-center"
+                      >
+                        <Edit3 className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteFixedExpense(fix.id, fix.title)}
+                        className="p-1.5 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500/20 border border-red-500/25 transition inline-flex items-center"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
@@ -949,11 +896,7 @@ export default function InvoicesView() {
                   step="0.01"
                   required
                   value={invAmount}
-                  onChange={(e) => {
-                    const val = parseFloat(e.target.value) || 0;
-                    setInvAmount(val);
-                    setInvVat(+(val * 0.13 / 1.13).toFixed(2));
-                  }}
+                  onChange={(e) => setInvAmount(parseFloat(e.target.value) || 0)}
                   className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-emerald-500/40 text-emerald-400 font-mono font-bold"
                 />
               </div>
@@ -997,7 +940,6 @@ export default function InvoicesView() {
                   type="text"
                   value={invNotes}
                   onChange={(e) => setInvNotes(e.target.value)}
-                  placeholder="π.χ. Τροφοδοσία καφέ Νοεμβρίου"
                   className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white"
                 />
               </div>
@@ -1051,7 +993,6 @@ export default function InvoicesView() {
                   required
                   value={fixTitle}
                   onChange={(e) => setFixTitle(e.target.value)}
-                  placeholder="π.χ. Ενοίκιο / ΔΕΗ / Λογιστήριο"
                   className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white font-bold"
                 />
               </div>

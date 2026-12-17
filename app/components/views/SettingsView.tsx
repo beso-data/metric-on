@@ -1,17 +1,18 @@
 // app/components/views/SettingsView.tsx
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useMetric } from '@/app/context/MetricContext';
 import {
   Settings, Store, Building, Save, ShieldCheck, Percent,
-  Truck, RotateCcw, Download, Bell, CheckCircle2, MapPin, CreditCard
+  RotateCcw, Download, Bell, CheckCircle2, MapPin
 } from 'lucide-react';
 
 export default function SettingsView() {
   const {
     employerConfig,
     setEmployerConfig,
+    registerBusinessToSupabase,
     cashFloat,
     setCashFloat,
     branches,
@@ -20,48 +21,40 @@ export default function SettingsView() {
     notify
   } = useMetric();
 
-  // Τοπική κατάσταση για αναλυτικές παραμέτρους λειτουργίας & φορολογίας
   const [taxAndLegal, setTaxAndLegal] = useState({
-    kad: '56.10.11 - Υπηρεσίες παροχής γευμάτων από εστιατόρια',
-    accountantName: 'Λογιστικό Γραφείο Αθηνών',
-    accountantPhone: '2103600000',
+    kad: '',
+    accountantName: '',
+    accountantPhone: '',
     standardVat: 24,
     reducedVat: 13,
-    strictPosAccounting: true
+    strictPosAccounting: false
   });
 
   const [operationsConfig, setOperationsConfig] = useState({
-    efoodCommissionPct: 14,
-    woltCommissionPct: 15,
+    efoodCommissionPct: 0,
+    woltCommissionPct: 0,
     boxCommissionPct: 0,
-    monthlyBreakEvenGoal: 24000,
-    lowStockAlertsEnabled: true,
-    zVarianceAlertThreshold: 5
+    monthlyBreakEvenGoal: 0,
+    lowStockAlertsEnabled: false,
+    zVarianceAlertThreshold: 0
   });
 
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
 
-  // Συγχρονισμός αρχικών στοιχείων επιχείρησης αν λείπει κάτι από το context
-  useEffect(() => {
-    if (!employerConfig?.storeName) {
-      setEmployerConfig((prev: any) => ({
-        ...prev,
-        storeName: 'blysscafe Athens',
-        legalTitle: 'ΒΗΣΣΑΡΙΩΝ ΖΑΡΑ & ΣΙΑ Ε.Ε.',
-        afm: '801948271',
-        doy: 'Β’ ΑΘΗΝΩΝ',
-        addressStreet: 'Πατριάρχου Ιωακείμ 42, Κολωνάκι',
-        senderViberPhone: '306981234567',
-        primaryBankIban: 'GR1101101200000000123456789'
-      }));
-    }
-  }, []);
-
-  const handleSaveAllSettings = (e?: React.FormEvent) => {
+  const handleSaveAllSettings = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
+    await registerBusinessToSupabase({
+      storeName: employerConfig?.storeName || '',
+      legalTitle: employerConfig?.legalTitle || '',
+      afm: employerConfig?.afm || '',
+      doy: employerConfig?.doy || '',
+      addressStreet: employerConfig?.addressStreet || '',
+      senderViberPhone: employerConfig?.senderViberPhone || '',
+      primaryBankIban: employerConfig?.primaryBankIban || '',
+    });
     const nowTime = new Date().toLocaleTimeString('el-GR', { hour: '2-digit', minute: '2-digit' });
     setLastSavedAt(nowTime);
-    notify(`✔ Όλες οι ρυθμίσεις της επιχείρησης "${employerConfig?.storeName || 'blysscafe Athens'}" αποθηκεύτηκαν (${nowTime})!`);
+    notify(`✔ Οι ρυθμίσεις της επιχείρησης αποθηκεύτηκαν (${nowTime})!`);
   };
 
   const handleExportConfigJson = () => {
@@ -77,7 +70,7 @@ export default function SettingsView() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `MetricOn_Settings_${(employerConfig?.afm || 'store')}.json`;
+    a.download = `MetricOn_Settings_${(employerConfig?.afm || 'workspace')}.json`;
     a.click();
     URL.revokeObjectURL(url);
     notify('📥 Εξήχθη το αρχείο αντιγράφου ρυθμίσεων (.json)!');
@@ -85,31 +78,39 @@ export default function SettingsView() {
 
   const handleResetDefaults = () => {
     setEmployerConfig({
-      storeName: 'blysscafe Athens',
-      legalTitle: 'ΒΗΣΣΑΡΙΩΝ ΖΑΡΑ & ΣΙΑ Ε.Ε.',
-      afm: '801948271',
-      doy: 'Β’ ΑΘΗΝΩΝ',
-      addressStreet: 'Πατριάρχου Ιωακείμ 42, Κολωνάκι',
-      senderViberPhone: '306981234567',
-      primaryBankIban: 'GR1101101200000000123456789'
+      storeName: '',
+      legalTitle: '',
+      afm: '',
+      doy: '',
+      addressStreet: '',
+      senderViberPhone: '',
+      primaryBankIban: ''
+    });
+    setTaxAndLegal({
+      kad: '',
+      accountantName: '',
+      accountantPhone: '',
+      standardVat: 24,
+      reducedVat: 13,
+      strictPosAccounting: false
     });
     setOperationsConfig({
-      efoodCommissionPct: 14,
-      woltCommissionPct: 15,
+      efoodCommissionPct: 0,
+      woltCommissionPct: 0,
       boxCommissionPct: 0,
-      monthlyBreakEvenGoal: 24000,
-      lowStockAlertsEnabled: true,
-      zVarianceAlertThreshold: 5
+      monthlyBreakEvenGoal: 0,
+      lowStockAlertsEnabled: false,
+      zVarianceAlertThreshold: 0
     });
-    setCashFloat(150);
-    notify('🔄 Οι παράμετροι επανήλθαν στις προεπιλεγμένες τιμές καταστήματος.');
+    setCashFloat(0);
+    notify('🧹 Τα πεδία ρυθμίσεων μηδενίστηκαν.');
   };
 
   const activeBranchObj = (branches || []).find((b: any) => b.id === currentBranchId);
 
   return (
     <form onSubmit={handleSaveAllSettings} className="space-y-6 text-slate-100">
-      
+
       {/* Top Header & Save / Export Controls */}
       <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-5 shadow-lg">
         <div className="flex flex-col xl:flex-row items-start xl:items-center justify-between gap-4 border-b border-slate-800 pb-5">
@@ -147,7 +148,7 @@ export default function SettingsView() {
               className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-bold text-xs flex items-center gap-1.5 transition"
             >
               <RotateCcw className="h-4 w-4 text-amber-400" />
-              <span>Επαναφορά</span>
+              <span>Καθαρισμός</span>
             </button>
 
             <button
@@ -166,7 +167,7 @@ export default function SettingsView() {
             <MapPin className="h-4 w-4 text-emerald-400 shrink-0" />
             <div>
               <span className="font-bold text-white block">
-                Ενεργό Κατάστημα Διαχείρισης: {activeBranchObj?.name || employerConfig?.storeName || 'blysscafe - Κολωνάκι'}
+                Ενεργό Κατάστημα Διαχείρισης: {activeBranchObj?.name || employerConfig?.storeName || 'Δεν έχει οριστεί ακόμα'}
               </span>
               <span className="text-[10px] text-slate-400">
                 Οι αλλαγές στοιχείων εφαρμόζονται άμεσα στην κεφαλίδα, στις παραγγελίες και στα δελτία.
@@ -195,7 +196,7 @@ export default function SettingsView() {
 
       {/* Main Grid: Store & Tax Info + Contact & Banking Info */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        
+
         {/* Left: Στοιχεία Καταστήματος & Φορολογικά */}
         <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4 shadow-lg">
           <h3 className="text-sm font-extrabold text-white flex items-center gap-2 border-b border-slate-800 pb-3">
@@ -210,6 +211,7 @@ export default function SettingsView() {
                 type="text"
                 value={employerConfig?.storeName || ''}
                 onChange={(e) => setEmployerConfig({ ...employerConfig, storeName: e.target.value })}
+                placeholder="Εισάγετε όνομα καταστήματος"
                 className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-bold focus:border-emerald-500 focus:outline-none"
               />
             </div>
@@ -220,6 +222,7 @@ export default function SettingsView() {
                 type="text"
                 value={employerConfig?.legalTitle || ''}
                 onChange={(e) => setEmployerConfig({ ...employerConfig, legalTitle: e.target.value })}
+                placeholder="Εισάγετε επωνυμία"
                 className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono focus:border-emerald-500 focus:outline-none"
               />
             </div>
@@ -231,6 +234,7 @@ export default function SettingsView() {
                   type="text"
                   value={employerConfig?.afm || ''}
                   onChange={(e) => setEmployerConfig({ ...employerConfig, afm: e.target.value })}
+                  placeholder="9 ψηφία"
                   className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-emerald-400 font-mono font-bold focus:border-emerald-500 focus:outline-none"
                 />
               </div>
@@ -241,6 +245,7 @@ export default function SettingsView() {
                   type="text"
                   value={employerConfig?.doy || ''}
                   onChange={(e) => setEmployerConfig({ ...employerConfig, doy: e.target.value })}
+                  placeholder="π.χ. ΔΟΥ"
                   className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono focus:border-emerald-500 focus:outline-none"
                 />
               </div>
@@ -252,6 +257,7 @@ export default function SettingsView() {
                 type="text"
                 value={taxAndLegal.kad}
                 onChange={(e) => setTaxAndLegal({ ...taxAndLegal, kad: e.target.value })}
+                placeholder="π.χ. 56.10.11"
                 className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 focus:border-emerald-500 focus:outline-none"
               />
             </div>
@@ -263,6 +269,7 @@ export default function SettingsView() {
                   type="text"
                   value={taxAndLegal.accountantName}
                   onChange={(e) => setTaxAndLegal({ ...taxAndLegal, accountantName: e.target.value })}
+                  placeholder="Όνομα λογιστηρίου"
                   className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 focus:border-emerald-500 focus:outline-none"
                 />
               </div>
@@ -272,6 +279,7 @@ export default function SettingsView() {
                   type="text"
                   value={taxAndLegal.accountantPhone}
                   onChange={(e) => setTaxAndLegal({ ...taxAndLegal, accountantPhone: e.target.value })}
+                  placeholder="Τηλέφωνο"
                   className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 font-mono focus:border-emerald-500 focus:outline-none"
                 />
               </div>
@@ -293,6 +301,7 @@ export default function SettingsView() {
                 type="text"
                 value={employerConfig?.addressStreet || ''}
                 onChange={(e) => setEmployerConfig({ ...employerConfig, addressStreet: e.target.value })}
+                placeholder="Οδός, αριθμός, περιοχή"
                 className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono focus:border-emerald-500 focus:outline-none"
               />
             </div>
@@ -303,6 +312,7 @@ export default function SettingsView() {
                 type="text"
                 value={employerConfig?.senderViberPhone || ''}
                 onChange={(e) => setEmployerConfig({ ...employerConfig, senderViberPhone: e.target.value })}
+                placeholder="3069..."
                 className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-emerald-400 font-mono font-bold focus:border-emerald-500 focus:outline-none"
               />
             </div>
@@ -313,6 +323,7 @@ export default function SettingsView() {
                 type="text"
                 value={employerConfig?.primaryBankIban || ''}
                 onChange={(e) => setEmployerConfig({ ...employerConfig, primaryBankIban: e.target.value })}
+                placeholder="GR..."
                 className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono focus:border-emerald-500 focus:outline-none"
               />
             </div>

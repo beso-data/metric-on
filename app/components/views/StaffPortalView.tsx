@@ -19,43 +19,6 @@ interface StaffProfile {
   schedule: { [day: string]: string };
 }
 
-const STORE_STAFF_PROFILES: StaffProfile[] = [
-  {
-    id: 1,
-    name: 'Γιώργος Αλεξίου',
-    role: 'Cashier / Barista',
-    pin: '1234',
-    contractType: 'Part-time (Μερική)',
-    weeklyHours: 40,
-    schedule: {
-      Δευ: '07:00-15:00',
-      Τρι: '07:00-15:00',
-      Τετ: '07:00-15:00',
-      Πεμ: 'ΡΕΠΟ',
-      Παρ: '07:00-15:00',
-      Σαβ: '08:00-16:00',
-      Κυρ: 'ΡΕΠΟ'
-    }
-  },
-  {
-    id: 2,
-    name: 'Μαρία Κωνσταντίνου',
-    role: 'Senior Barista & Shift Lead',
-    pin: '5678',
-    contractType: 'Full-time (Πλήρης)',
-    weeklyHours: 40,
-    schedule: {
-      Δευ: '15:00-23:00',
-      Τρι: '15:00-23:00',
-      Τετ: 'ΡΕΠΟ',
-      Πεμ: '15:00-23:00',
-      Παρ: '15:00-23:00',
-      Σαβ: 'ΡΕΠΟ',
-      Κυρ: '10:00-18:00'
-    }
-  }
-];
-
 interface ChecklistTask {
   id: string;
   shiftType: 'Άνοιγμα' | 'Λειτουργία & HACCP' | 'Κλείσιμο';
@@ -65,41 +28,13 @@ interface ChecklistTask {
   completedAt?: string;
 }
 
-const INITIAL_SOP_CHECKLIST: ChecklistTask[] = [
-  { id: 'c1', shiftType: 'Άνοιγμα', label: 'Προθέρμανση μηχανής Espresso & ρύθμιση άλεσης μύλου (18gr / 28sec)', completed: true, completedBy: 'Γιώργος Α.', completedAt: '07:10' },
-  { id: 'c2', shiftType: 'Άνοιγμα', label: 'Καταμέτρηση αρχικού ταμείου (Float) & έλεγχος POS τερματικών', completed: true, completedBy: 'Γιώργος Α.', completedAt: '07:15' },
-  { id: 'c3', shiftType: 'Λειτουργία & HACCP', label: 'Έλεγχος θερμοκρασίας ψυγείων γάλακτος (2°C - 4°C) & βιτρίνας snacks', completed: false },
-  { id: 'c4', shiftType: 'Λειτουργία & HACCP', label: 'Αναπλήρωση ποτηριών, καπακιών & καλαμακιών στον πάγκο takeaway', completed: false },
-  { id: 'c5', shiftType: 'Κλείσιμο', label: 'Backflush καθαρισμός γκρουπ μηχανής & αδειάσμα/πλύσιμο μύλων καφέ', completed: false },
-  { id: 'c6', shiftType: 'Κλείσιμο', label: 'Τυφλή καταμέτρηση συρταριού (Blind Cash Count) & παράδοση βάρδιας', completed: false }
-];
-
-const BARISTA_RECIPES_SOP = [
-  {
-    name: 'Freddo Espresso',
-    category: 'Κρύος Καφές',
-    glass: 'Ποτήρι Takeaway 400ml',
-    steps: ['18gr Espresso (Διπλή δόση ~38-40ml)', '3 παγάκια στη φραπιέρα (χτύπημα 8 δευτ.)', 'Γέμισμα ποτηριού με πάγο & σερβίρισμα']
-  },
-  {
-    name: 'Freddo Cappuccino',
-    category: 'Κρύος Καφές',
-    glass: 'Ποτήρι Takeaway 400ml',
-    steps: ['18gr Espresso (Διπλή δόση)', '140ml κρύο φρέσκο γάλα 3.5% (αφρόγαλα 15 δευτ.)', 'Προσθήκη αφρογάλατος στην κορυφή & καπάκι espresso']
-  },
-  {
-    name: 'Cappuccino Double',
-    category: 'Ζεστός Καφές',
-    glass: 'Ποτήρι 12oz / Κούπα',
-    steps: ['18gr Espresso (Διπλή δόση)', '160ml ζεστό βελούδινο αφρόγαλα (60°C-65°C)', 'Latte art & σερβίρισμα με καπάκι sip']
-  },
-  {
-    name: 'Club Sandwich Classic',
-    category: 'Κουζίνα / Snacks',
-    glass: 'Takeaway Kraft Box',
-    steps: ['3 φέτες φρυγανισμένο ψωμί τοστ', '90gr ζαμπόν & μπέικον, 60gr τυρί Gouda, ντομάτα, μαρούλι, σως', '150gr τηγανητές πατάτες μερίδα']
-  }
-];
+interface SopRecipeGuide {
+  id: string;
+  name: string;
+  category: string;
+  glass: string;
+  steps: string[];
+}
 
 export default function StaffPortalView() {
   const {
@@ -112,24 +47,35 @@ export default function StaffPortalView() {
     staffRequests,
     setStaffRequests,
     addStaffAlert,
+    staffMembers,
+    inventoryList,
+    recipes,
     notify
   } = useMetric();
 
-  const [activeStaffId, setActiveStaffId] = useState<number>(1);
+  const staffProfiles: StaffProfile[] = (staffMembers || []).map((m: any, idx: number) => ({
+    id: Number(m.id) || idx + 1,
+    name: String(m.name || `Εργαζόμενος ${idx + 1}`),
+    role: String(m.role || 'Προσωπικό'),
+    pin: String(m.pin || '1234'),
+    contractType: String(m.contractType || ''),
+    weeklyHours: Number(m.weeklyHours) || 0,
+    schedule: m.schedule || { Δευ: '', Τρι: '', Τετ: '', Πεμ: '', Παρ: '', Σαβ: '', Κυρ: '' }
+  }));
+
+  const [activeStaffId, setActiveStaffId] = useState<number>(staffProfiles[0]?.id || 1);
   const [pinVerified, setPinVerified] = useState<boolean>(true);
   const [pinInput, setPinInput] = useState<string>('');
 
   const [staffTab, setStaffTab] = useState<'shift' | 'cash' | 'stock_waste' | 'recipes_sop' | 'requests'>('requests');
 
   // 1. Ψηφιακή Κάρτα Εργασίας
-  const [clockStatus, setClockStatus] = useState<'OFF' | 'WORKING' | 'BREAK'>('WORKING');
-  const [clockLogs, setClockLogs] = useState<{ id: number; staffName: string; action: string; time: string; erganiSynced: boolean }[]>([
-    { id: 1, staffName: 'Γιώργος Αλεξίου', action: 'Έναρξη Βάρδιας (Check-In)', time: '07:02', erganiSynced: true }
-  ]);
+  const [clockStatus, setClockStatus] = useState<'OFF' | 'WORKING' | 'BREAK'>('OFF');
+  const [clockLogs, setClockLogs] = useState<{ id: number; staffName: string; action: string; time: string; erganiSynced: boolean }[]>([]);
 
   // 2. Blind Cash Count
   const [denoms, setDenoms] = useState<{ [key: string]: number }>({
-    '50': 5, '20': 18, '10': 14, '5': 10, '2': 8, '1': 12, '0.5': 8
+    '50': 0, '20': 0, '10': 0, '5': 0, '2': 0, '1': 0, '0.5': 0
   });
   const [handoverNotes, setHandoverNotes] = useState('');
   const [handoverSubmitted, setHandoverSubmitted] = useState(false);
@@ -138,18 +84,30 @@ export default function StaffPortalView() {
   const [shiftExpAmount, setShiftExpAmount] = useState('');
 
   // 3. Ελλείψεις / Φθορές / Βλάβες
-  const [stockReports, setStockReports] = useState<{ id: number; type: 'LOW_STOCK' | 'WASTE'; item: string; qtyNote: string; staff: string; time: string }[]>([
-    { id: 101, type: 'LOW_STOCK', item: 'Espresso Beans Taf (Specialty Blend)', qtyNote: 'Έμειναν 2 σακούλες στον πάγκο', staff: 'Γιώργος Αλεξίου', time: '11:30' }
-  ]);
+  const inventoryOptions: string[] = (inventoryList || [])
+    .map((i: any) => String(i.item || '').trim())
+    .filter(Boolean);
+
+  const [stockReports, setStockReports] = useState<{ id: number; type: 'LOW_STOCK' | 'WASTE'; item: string; qtyNote: string; staff: string; time: string }[]>([]);
   const [reportType, setReportType] = useState<'LOW_STOCK' | 'WASTE'>('LOW_STOCK');
-  const [reportItem, setReportItem] = useState('Γάλα Φρέσκο Πλήρες 3.5%');
+  const [reportItem, setReportItem] = useState<string>(inventoryOptions[0] || '');
   const [reportQtyNote, setReportQtyNote] = useState('');
 
   const [equipmentIssue, setEquipmentIssue] = useState('');
   const [maintenanceTickets, setMaintenanceTickets] = useState<{ id: number; issue: string; urgency: string; staff: string; time: string }[]>([]);
 
-  // 4. Checklist
-  const [checklist, setChecklist] = useState<ChecklistTask[]>(INITIAL_SOP_CHECKLIST);
+  // 4. Checklist & Συνταγές SOP
+  const [checklist, setChecklist] = useState<ChecklistTask[]>([]);
+  const [newTaskShift, setNewTaskShift] = useState<ChecklistTask['shiftType']>('Άνοιγμα');
+  const [newTaskLabel, setNewTaskLabel] = useState('');
+
+  const sopRecipes: SopRecipeGuide[] = (recipes || []).map((r: any, idx: number) => ({
+    id: String(r.id || idx),
+    name: String(r.name || 'Συνταγή'),
+    category: String(r.category || ''),
+    glass: String(r.category || 'Σερβίρισμα'),
+    steps: r.details ? [String(r.details)] : []
+  }));
 
   // 5. Αιτήματα Άδειας / Αλλαγής Βάρδιας / Προκαταβολής
   const [reqType, setReqType] = useState<StaffRequestItem['type']>('Άδεια / Ρεπό');
@@ -157,7 +115,17 @@ export default function StaffPortalView() {
   const [reqDetails, setReqDetails] = useState('');
   const [allowPeerVisibility, setAllowPeerVisibility] = useState<boolean>(true);
 
-  const currentStaff = STORE_STAFF_PROFILES.find((s) => s.id === activeStaffId) || STORE_STAFF_PROFILES[0];
+  const currentStaff: StaffProfile =
+    staffProfiles.find((s) => s.id === activeStaffId) ||
+    staffProfiles[0] || {
+      id: 1,
+      name: employerConfig?.storeName ? `Εργαζόμενος (${employerConfig.storeName})` : 'Μέλος Προσωπικού',
+      role: 'Προσωπικό',
+      pin: '1234',
+      contractType: '',
+      weeklyHours: 0,
+      schedule: { Δευ: '', Τρι: '', Τετ: '', Πεμ: '', Παρ: '', Σαβ: '', Κυρ: '' }
+    };
 
   const handleSwitchStaff = (nextId: number) => {
     setActiveStaffId(nextId);
@@ -171,7 +139,7 @@ export default function StaffPortalView() {
       setPinVerified(true);
       notify(`✔ Καλωσήρθες στη βάρδια, ${currentStaff.name}!`);
     } else {
-      notify('⚠️ Λάθος PIN. Δοκιμάστε το 4ψήφιο PIN σας (π.χ. 1234 ή 5678).');
+      notify('⚠️ Λάθος PIN. Δοκιμάστε το 4ψήφιο PIN σας.');
     }
   };
 
@@ -226,8 +194,8 @@ export default function StaffPortalView() {
 
   const handleAddStockReport = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!reportQtyNote.trim()) {
-      notify('⚠️ Περιγράψτε την ποσότητα που λείπει ή χάθηκε.');
+    if (!reportItem.trim() || !reportQtyNote.trim()) {
+      notify('⚠️ Συμπληρώστε είδος και περιγραφή ποσότητας/σημείωσης.');
       return;
     }
     const nowTime = new Date().toLocaleTimeString('el-GR', { hour: '2-digit', minute: '2-digit' });
@@ -235,7 +203,7 @@ export default function StaffPortalView() {
       {
         id: Date.now(),
         type: reportType,
-        item: reportItem,
+        item: reportItem.trim(),
         qtyNote: reportQtyNote.trim(),
         staff: currentStaff.name,
         time: nowTime
@@ -244,15 +212,15 @@ export default function StaffPortalView() {
     ]);
     addStaffAlert({
       category: reportType,
-      title: `${reportType === 'LOW_STOCK' ? 'Έλλειψη Υλικού' : 'Φθορά / Απώλεια'}: ${reportItem}`,
+      title: `${reportType === 'LOW_STOCK' ? 'Έλλειψη Υλικού' : 'Φθορά / Απώλεια'}: ${reportItem.trim()}`,
       details: reportQtyNote.trim(),
       staffName: currentStaff.name
     });
     setReportQtyNote('');
     notify(
       reportType === 'LOW_STOCK'
-        ? `📦 Ειδοποίηση έλλειψης για "${reportItem}" στάλθηκε στον Εργοδότη!`
-        : `🔥 Δήλωση φθοράς για "${reportItem}" καταχωρήθηκε!`
+        ? `📦 Ειδοποίηση έλλειψης για "${reportItem.trim()}" στάλθηκε στον Εργοδότη!`
+        : `🔥 Δήλωση φθοράς για "${reportItem.trim()}" καταχωρήθηκε!`
     );
   };
 
@@ -278,6 +246,22 @@ export default function StaffPortalView() {
     });
     setEquipmentIssue('');
     notify('🔧 Η αναφορά τεχνικής βλάβης στάλθηκε άμεσα στον Εργοδότη!');
+  };
+
+  const handleAddChecklistTask = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newTaskLabel.trim()) return;
+    setChecklist((prev) => [
+      ...prev,
+      {
+        id: `task-${Date.now()}`,
+        shiftType: newTaskShift,
+        label: newTaskLabel.trim(),
+        completed: false
+      }
+    ]);
+    setNewTaskLabel('');
+    notify('✔ Προστέθηκε νέα εργασία στο Checklist.');
   };
 
   const handleToggleChecklist = (id: string) => {
@@ -310,7 +294,7 @@ export default function StaffPortalView() {
       staffId: currentStaff.id,
       staffName: currentStaff.name,
       type: reqType,
-      dateOrAmount: reqDateOrAmount.trim() || (reqType === 'Προκαταβολή Μισθού' ? '100€' : 'Επόμενη εβδομάδα'),
+      dateOrAmount: reqDateOrAmount.trim(),
       details: reqDetails.trim(),
       status: 'Εκκρεμεί',
       visibleToPeers: reqType === 'Προκαταβολή Μισθού' ? false : allowPeerVisibility,
@@ -325,11 +309,11 @@ export default function StaffPortalView() {
 
   const completedChecklistCount = checklist.filter((c) => c.completed).length;
 
-  const visibleApprovedPeerLeaves = staffRequests.filter(
+  const visibleApprovedPeerLeaves = (staffRequests || []).filter(
     (r) => r.status === 'Εγκρίθηκε' && r.visibleToPeers && r.type !== 'Προκαταβολή Μισθού'
   );
 
-  const myRequests = staffRequests.filter((r) => r.staffName === currentStaff.name);
+  const myRequests = (staffRequests || []).filter((r) => r.staffName === currentStaff.name);
 
   return (
     <div className="min-h-screen w-full max-w-full overflow-x-clip bg-slate-950 text-slate-100 p-4 sm:p-6 lg:p-8">
@@ -344,33 +328,35 @@ export default function StaffPortalView() {
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-lg sm:text-xl font-black text-white break-words">
-                  Staff Portal • {employerConfig?.storeName || 'blysscafe Athens'}
+                  Staff Portal • {employerConfig?.storeName || 'Επιχείρηση'}
                 </h1>
                 <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-extrabold bg-blue-500/15 text-blue-300 border border-blue-500/30">
                   Περιβάλλον Βάρδιας Προσωπικού
                 </span>
               </div>
               <p className="text-xs text-slate-400 mt-0.5">
-                Κάρτα εργασίας, παράδοση συρταριού, ελλείψεις ραφιού & συνταγές παρασκευής (Τα οικονομικά στοιχεία είναι κλειδωμένα).
+                Κάρτα εργασίας, παράδοση συρταριού, ελλείψεις ραφιού & οδηγίες βάρδιας.
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto min-w-0">
-            <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 bg-slate-950 px-3 py-2 rounded-xl border border-slate-800 text-xs w-full sm:w-auto min-w-0">
-              <span className="text-slate-400 shrink-0">Εργαζόμενος:</span>
-              <select
-                value={activeStaffId}
-                onChange={(e) => handleSwitchStaff(Number(e.target.value))}
-                className="w-full sm:w-auto max-w-full min-w-0 truncate bg-slate-900 text-white font-bold px-2.5 py-1.5 rounded-lg border border-slate-700 focus:outline-none"
-              >
-                {STORE_STAFF_PROFILES.map((sp) => (
-                  <option key={sp.id} value={sp.id}>
-                    {sp.name} ({sp.role})
-                  </option>
-                ))}
-              </select>
-            </div>
+            {staffProfiles.length > 0 && (
+              <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 bg-slate-950 px-3 py-2 rounded-xl border border-slate-800 text-xs w-full sm:w-auto min-w-0">
+                <span className="text-slate-400 shrink-0">Εργαζόμενος:</span>
+                <select
+                  value={activeStaffId}
+                  onChange={(e) => handleSwitchStaff(Number(e.target.value))}
+                  className="w-full sm:w-auto max-w-full min-w-0 truncate bg-slate-900 text-white font-bold px-2.5 py-1.5 rounded-lg border border-slate-700 focus:outline-none"
+                >
+                  {staffProfiles.map((sp) => (
+                    <option key={sp.id} value={sp.id}>
+                      {sp.name} {sp.role ? `(${sp.role})` : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
 
             <button
               type="button"
@@ -406,7 +392,7 @@ export default function StaffPortalView() {
             <div>
               <h2 className="text-base font-black text-white">Επιβεβαίωση Προσωπικού PIN</h2>
               <p className="text-xs text-slate-400 mt-1">
-                Εισάγετε το 4ψήφιο PIN για τον λογαριασμό <strong className="text-white">{currentStaff.name}</strong> (Δοκιμαστικό PIN: {currentStaff.pin})
+                Εισάγετε το 4ψήφιο PIN για τον λογαριασμό <strong className="text-white">{currentStaff.name}</strong>
               </p>
             </div>
             <input
@@ -501,7 +487,7 @@ export default function StaffPortalView() {
                   <div className="flex items-center justify-between gap-2 border-b border-slate-800 pb-3">
                     <div className="min-w-0">
                       <h2 className="text-base font-extrabold text-white">Ψηφιακή Κάρτα Εργασίας</h2>
-                      <p className="text-[11px] text-slate-400">Συγχρονισμός παρουσίας με Εργοδότη</p>
+                      <p className="text-[11px] text-slate-400">Καταγραφή παρουσίας βάρδιας</p>
                     </div>
                     <span
                       className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold border shrink-0 ${
@@ -543,18 +529,22 @@ export default function StaffPortalView() {
                   <div className="space-y-2 pt-2">
                     <span className="text-xs font-bold text-slate-300 block">Σημερινές Κινήσεις Κάρτας:</span>
                     <div className="bg-slate-950 rounded-xl border border-slate-800 divide-y divide-slate-800/70 text-xs">
-                      {clockLogs.map((log) => (
-                        <div key={log.id} className="p-3 flex items-center justify-between gap-2">
-                          <div className="min-w-0">
-                            <span className="font-bold text-white block truncate">{log.action}</span>
-                            <span className="text-[10px] text-slate-400">{log.staffName}</span>
+                      {clockLogs.length === 0 ? (
+                        <p className="p-3 text-slate-500">Δεν υπάρχουν καταγραφές κινήσεων ακόμα.</p>
+                      ) : (
+                        clockLogs.map((log) => (
+                          <div key={log.id} className="p-3 flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                              <span className="font-bold text-white block truncate">{log.action}</span>
+                              <span className="text-[10px] text-slate-400">{log.staffName}</span>
+                            </div>
+                            <div className="text-right font-mono shrink-0">
+                              <span className="text-emerald-400 font-bold block">{log.time}</span>
+                              <span className="text-[9px] text-slate-500">Καταχωρήθηκε</span>
+                            </div>
                           </div>
-                          <div className="text-right font-mono shrink-0">
-                            <span className="text-emerald-400 font-bold block">{log.time}</span>
-                            <span className="text-[9px] text-slate-500">Καταχωρήθηκε</span>
-                          </div>
-                        </div>
-                      ))}
+                        ))
+                      )}
                     </div>
                   </div>
                 </div>
@@ -563,13 +553,14 @@ export default function StaffPortalView() {
                   <div className="border-b border-slate-800 pb-3">
                     <h2 className="text-base font-extrabold text-white">Το Εβδομαδιαίο Πρόγραμμα Βαρδιών μου</h2>
                     <p className="text-[11px] text-slate-400">
-                      Σύμβαση: {currentStaff.contractType} • Δηλωμένο Ωράριο: {currentStaff.weeklyHours} ώρες / εβδομάδα
+                      {currentStaff.contractType ? `Σύμβαση: ${currentStaff.contractType} • ` : ''}Δηλωμένο Ωράριο: {currentStaff.weeklyHours} ώρες / εβδομάδα
                     </p>
                   </div>
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                     {Object.entries(currentStaff.schedule).map(([day, hours]) => {
-                      const isRepo = hours.includes('ΡΕΠΟ');
+                      const cleanHours = hours || '—';
+                      const isRepo = cleanHours.toUpperCase().includes('ΡΕΠΟ');
                       return (
                         <div
                           key={day}
@@ -581,10 +572,7 @@ export default function StaffPortalView() {
                         >
                           <span className="text-slate-400 font-bold block">{day}</span>
                           <span className={`font-mono font-black text-sm block ${isRepo ? 'text-red-400' : 'text-emerald-400'}`}>
-                            {hours}
-                          </span>
-                          <span className="text-[10px] text-slate-500 block">
-                            {isRepo ? 'Ημέρα Ανάπαυσης' : '8ωρη Βάρδια'}
+                            {cleanHours}
                           </span>
                         </div>
                       );
@@ -622,7 +610,7 @@ export default function StaffPortalView() {
                           min="0"
                           value={denoms[denom] || 0}
                           onChange={(e) =>
-                            setDenoms({ ...denoms, [denom]: Math.max(0, parseInt(e.target.value) || 0) })
+                            setDenoms({ ...denoms, [denom]: Math.max(0, parseInt(e.target.value, 10) || 0) })
                           }
                           className="w-14 min-w-0 px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-right font-mono font-bold text-white"
                         />
@@ -636,7 +624,7 @@ export default function StaffPortalView() {
                       type="text"
                       value={handoverNotes}
                       onChange={(e) => setHandoverNotes(e.target.value)}
-                      placeholder="π.χ. Αφέθηκαν 150€ ψιλά στο συρτάρι για την επόμενη βάρδια"
+                      placeholder="Σημειώσεις παράδοσης συρταριού..."
                       className="w-full max-w-full min-w-0 px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white"
                     />
                   </div>
@@ -656,7 +644,7 @@ export default function StaffPortalView() {
                   <div className="border-b border-slate-800 pb-3">
                     <h2 className="text-base font-extrabold text-white">Καταχώρηση Μικροεξόδων Βάρδιας</h2>
                     <p className="text-[11px] text-slate-400">
-                      Όποια πληρωμή γίνεται με μετρητά από το συρτάρι περνάει αυτόματα στο Ταμείο Ζ.
+                      Όποια πληρωμή γίνεται με μετρητά από το συρτάρι περνάει στο Ταμείο Ζ.
                     </p>
                   </div>
 
@@ -665,7 +653,7 @@ export default function StaffPortalView() {
                       type="text"
                       value={shiftExpReason}
                       onChange={(e) => setShiftExpReason(e.target.value)}
-                      placeholder="Αιτιολογία (π.χ. Πάγος 2 σακούλες)"
+                      placeholder="Αιτιολογία εξόδου"
                       className="sm:col-span-7 min-w-0 px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white"
                     />
                     <input
@@ -685,15 +673,19 @@ export default function StaffPortalView() {
                   </form>
 
                   <div className="bg-slate-950 rounded-xl border border-slate-800 divide-y divide-slate-800/70 text-xs max-h-60 overflow-y-auto">
-                    {drawerExpenses.map((exp) => (
-                      <div key={exp.id} className="p-3 flex items-center justify-between gap-2">
-                        <div className="min-w-0">
-                          <span className="font-bold text-white block truncate">{exp.reason}</span>
-                          <span className="text-[10px] text-slate-500">Ώρα: {exp.time}</span>
+                    {drawerExpenses.length === 0 ? (
+                      <p className="p-3 text-slate-500">Δεν υπάρχουν καταχωρημένα μικροέξοδα.</p>
+                    ) : (
+                      drawerExpenses.map((exp) => (
+                        <div key={exp.id} className="p-3 flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <span className="font-bold text-white block truncate">{exp.reason}</span>
+                            <span className="text-[10px] text-slate-500">Ώρα: {exp.time}</span>
+                          </div>
+                          <span className="font-mono font-bold text-amber-400 shrink-0">{exp.amount.toFixed(2)} €</span>
                         </div>
-                        <span className="font-mono font-bold text-amber-400 shrink-0">{exp.amount.toFixed(2)} €</span>
-                      </div>
-                    ))}
+                      ))
+                    )}
                   </div>
                 </div>
               </div>
@@ -706,7 +698,7 @@ export default function StaffPortalView() {
                   <div className="border-b border-slate-800 pb-3">
                     <h2 className="text-base font-extrabold text-white">Ειδοποίηση Έλλειψης Υλικών / Δήλωση Φθοράς</h2>
                     <p className="text-[11px] text-slate-400">
-                      Ενημερώστε άμεσα τον Εργοδότη αν τελειώνει κάποιο προϊόν στον πάγκο ή αν υπήρξε απώλεια.
+                      Ενημερώστε τον Εργοδότη για έλλειψη προϊόντος ή φθορά/απώλεια.
                     </p>
                   </div>
 
@@ -738,18 +730,28 @@ export default function StaffPortalView() {
 
                     <div>
                       <label className="text-slate-400 block mb-1 font-bold">Είδος / Προϊόν:</label>
-                      <select
-                        value={reportItem}
-                        onChange={(e) => setReportItem(e.target.value)}
-                        className="w-full max-w-full min-w-0 px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-bold"
-                      >
-                        <option value="Espresso Beans Taf (Specialty Blend)">Espresso Beans Taf (Specialty Blend)</option>
-                        <option value="Γάλα Φρέσκο Πλήρες 3.5%">Γάλα Φρέσκο Πλήρες 3.5%</option>
-                        <option value="Γάλα Βρώμης (Oat Barista)">Γάλα Βρώμης (Oat Barista)</option>
-                        <option value="Ποτήρια Takeaway 14oz">Ποτήρια Takeaway 14oz</option>
-                        <option value="Καπάκια Ποτηριών Φ90">Καπάκια Ποτηριών Φ90</option>
-                        <option value="Ψωμάκια Brioche & Club">Ψωμάκια Brioche & Club</option>
-                      </select>
+                      {inventoryOptions.length > 0 ? (
+                        <select
+                          value={reportItem}
+                          onChange={(e) => setReportItem(e.target.value)}
+                          className="w-full max-w-full min-w-0 px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-bold"
+                        >
+                          {inventoryOptions.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <input
+                          type="text"
+                          required
+                          value={reportItem}
+                          onChange={(e) => setReportItem(e.target.value)}
+                          placeholder="Εισάγετε ονομασία είδους"
+                          className="w-full max-w-full min-w-0 px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-bold"
+                        />
+                      )}
                     </div>
 
                     <div>
@@ -759,7 +761,7 @@ export default function StaffPortalView() {
                         required
                         value={reportQtyNote}
                         onChange={(e) => setReportQtyNote(e.target.value)}
-                        placeholder="π.χ. Έμεινε 1 κιβώτιο γάλατα, χρειάζεται παραγγελία αύριο"
+                        placeholder="Περιγράψτε την ποσότητα ή την απώλεια..."
                         className="w-full max-w-full min-w-0 px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white"
                       />
                     </div>
@@ -795,7 +797,7 @@ export default function StaffPortalView() {
                       <span>Αναφορά Βλάβης Εξοπλισμού / Μηχανημάτων</span>
                     </h2>
                     <p className="text-[11px] text-slate-400">
-                      Μηχανή espresso, μύλοι άλεσης, παγομηχανή, ψυγεία ή POS.
+                      Καταγραφή τεχνικού προβλήματος ή βλάβης εξοπλισμού.
                     </p>
                   </div>
 
@@ -838,47 +840,76 @@ export default function StaffPortalView() {
                     <div className="min-w-0">
                       <h2 className="text-base font-extrabold text-white flex items-center gap-2">
                         <ClipboardCheck className="h-4 w-4 text-emerald-400 shrink-0" />
-                        <span>Checklist Βάρδιας & HACCP</span>
+                        <span>Checklist Βάρδιας</span>
                       </h2>
-                      <p className="text-[11px] text-slate-400">Υποχρεωτικές εργασίες ανοίγματος, λειτουργίας & κλεισίματος</p>
+                      <p className="text-[11px] text-slate-400">Εργασίες ανοίγματος, λειτουργίας & κλεισίματος</p>
                     </div>
                     <span className="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 font-mono font-bold text-xs shrink-0">
                       {completedChecklistCount} / {checklist.length}
                     </span>
                   </div>
 
+                  <form onSubmit={handleAddChecklistTask} className="flex flex-col sm:flex-row gap-2 text-xs">
+                    <select
+                      value={newTaskShift}
+                      onChange={(e) => setNewTaskShift(e.target.value as ChecklistTask['shiftType'])}
+                      className="px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-300"
+                    >
+                      <option value="Άνοιγμα">Άνοιγμα</option>
+                      <option value="Λειτουργία & HACCP">Λειτουργία & HACCP</option>
+                      <option value="Κλείσιμο">Κλείσιμο</option>
+                    </select>
+                    <input
+                      type="text"
+                      value={newTaskLabel}
+                      onChange={(e) => setNewTaskLabel(e.target.value)}
+                      placeholder="Νέα εργασία checklist..."
+                      className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                    />
+                    <button
+                      type="submit"
+                      className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold"
+                    >
+                      + Προσθήκη
+                    </button>
+                  </form>
+
                   <div className="space-y-2 text-xs">
-                    {checklist.map((task) => (
-                      <div
-                        key={task.id}
-                        onClick={() => handleToggleChecklist(task.id)}
-                        className={`p-3.5 rounded-xl border cursor-pointer flex items-start justify-between gap-3 transition min-w-0 ${
-                          task.completed
-                            ? 'bg-emerald-500/10 border-emerald-500/30'
-                            : 'bg-slate-950 border-slate-800 hover:border-slate-700'
-                        }`}
-                      >
-                        <div className="flex items-start gap-2.5 min-w-0">
-                          <input
-                            type="checkbox"
-                            checked={task.completed}
-                            onChange={() => {}}
-                            className="mt-0.5 h-4 w-4 accent-emerald-500 shrink-0"
-                          />
-                          <div className="min-w-0">
-                            <span className="text-[10px] font-bold text-slate-400 block">{task.shiftType}</span>
-                            <span className={`font-bold break-words ${task.completed ? 'line-through text-slate-400' : 'text-white'}`}>
-                              {task.label}
-                            </span>
+                    {checklist.length === 0 ? (
+                      <p className="p-3 text-slate-500">Δεν έχουν προστεθεί εργασίες στο checklist ακόμα.</p>
+                    ) : (
+                      checklist.map((task) => (
+                        <div
+                          key={task.id}
+                          onClick={() => handleToggleChecklist(task.id)}
+                          className={`p-3.5 rounded-xl border cursor-pointer flex items-start justify-between gap-3 transition min-w-0 ${
+                            task.completed
+                              ? 'bg-emerald-500/10 border-emerald-500/30'
+                              : 'bg-slate-950 border-slate-800 hover:border-slate-700'
+                          }`}
+                        >
+                          <div className="flex items-start gap-2.5 min-w-0">
+                            <input
+                              type="checkbox"
+                              checked={task.completed}
+                              onChange={() => {}}
+                              className="mt-0.5 h-4 w-4 accent-emerald-500 shrink-0"
+                            />
+                            <div className="min-w-0">
+                              <span className="text-[10px] font-bold text-slate-400 block">{task.shiftType}</span>
+                              <span className={`font-bold break-words ${task.completed ? 'line-through text-slate-400' : 'text-white'}`}>
+                                {task.label}
+                              </span>
+                            </div>
                           </div>
+                          {task.completed && (
+                            <span className="text-[10px] font-mono text-emerald-400 shrink-0">
+                              ✔ {task.completedBy} ({task.completedAt})
+                            </span>
+                          )}
                         </div>
-                        {task.completed && (
-                          <span className="text-[10px] font-mono text-emerald-400 shrink-0">
-                            ✔ {task.completedBy} ({task.completedAt})
-                          </span>
-                        )}
-                      </div>
-                    ))}
+                      ))
+                    )}
                   </div>
                 </div>
 
@@ -886,30 +917,38 @@ export default function StaffPortalView() {
                   <div className="border-b border-slate-800 pb-3">
                     <h2 className="text-base font-extrabold text-white flex items-center gap-2">
                       <Coffee className="h-4 w-4 text-purple-400 shrink-0" />
-                      <span>Οδηγός Παρασκευής & Δοσολογίες (Barista SOP)</span>
+                      <span>Οδηγός Συνταγών Βάρδιας</span>
                     </h2>
                     <p className="text-[11px] text-slate-400">
-                      Τυποποιημένες συνταγές καταστήματος για σταθερή ποιότητα.
+                      Συνταγές καταστήματος για την εκτέλεση της βάρδιας.
                     </p>
                   </div>
 
-                  <div className="space-y-3 text-xs">
-                    {BARISTA_RECIPES_SOP.map((rec) => (
-                      <div key={rec.name} className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <h3 className="font-black text-white text-sm">{rec.name}</h3>
-                          <span className="text-[10px] px-2 py-0.5 rounded bg-purple-500/15 text-purple-300 border border-purple-500/30 font-bold">
-                            {rec.glass}
-                          </span>
+                  {sopRecipes.length === 0 ? (
+                    <p className="text-xs text-slate-500 py-2">Δεν υπάρχουν καταχωρημένες συνταγές ακόμα.</p>
+                  ) : (
+                    <div className="space-y-3 text-xs">
+                      {sopRecipes.map((rec) => (
+                        <div key={rec.id} className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <h3 className="font-black text-white text-sm">{rec.name}</h3>
+                            {rec.glass && (
+                              <span className="text-[10px] px-2 py-0.5 rounded bg-purple-500/15 text-purple-300 border border-purple-500/30 font-bold">
+                                {rec.glass}
+                              </span>
+                            )}
+                          </div>
+                          {rec.steps.length > 0 && (
+                            <ul className="space-y-1 text-slate-300 text-[11px] list-disc list-inside">
+                              {rec.steps.map((step, i) => (
+                                <li key={i}>{step}</li>
+                              ))}
+                            </ul>
+                          )}
                         </div>
-                        <ul className="space-y-1 text-slate-300 text-[11px] list-disc list-inside">
-                          {rec.steps.map((step, i) => (
-                            <li key={i}>{step}</li>
-                          ))}
-                        </ul>
-                      </div>
-                    ))}
-                  </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
             )}
@@ -924,7 +963,7 @@ export default function StaffPortalView() {
                   <div className="border-b border-slate-800 pb-3">
                     <h2 className="text-base font-extrabold text-white">Υποβολή Νέου Αιτήματος στον Εργοδότη</h2>
                     <p className="text-[11px] text-slate-400">
-                      Άδειες, ρεπό, αλλαγή βάρδιας ή αίτημα προκαταβολής (ενημερώνεται άμεσα ο Εργοδότης).
+                      Άδειες, ρεπό, αλλαγή βάρδιας ή αίτημα προκαταβολής.
                     </p>
                   </div>
 
@@ -958,7 +997,7 @@ export default function StaffPortalView() {
                         type="text"
                         value={reqDateOrAmount}
                         onChange={(e) => setReqDateOrAmount(e.target.value)}
-                        placeholder={reqType === 'Προκαταβολή Μισθού' ? 'π.χ. 100€' : 'π.χ. 25/11/2026 ή 25-27/11'}
+                        placeholder={reqType === 'Προκαταβολή Μισθού' ? 'π.χ. 100€' : 'π.χ. 25/11/2026'}
                         className="w-full max-w-full min-w-0 px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono"
                       />
                     </div>
@@ -971,7 +1010,7 @@ export default function StaffPortalView() {
                       required
                       value={reqDetails}
                       onChange={(e) => setReqDetails(e.target.value)}
-                      placeholder="π.χ. Αίτημα άδειας για την Τρίτη 25/11..."
+                      placeholder="Περιγράψτε το αίτημά σας..."
                       className="w-full max-w-full min-w-0 p-3 rounded-xl bg-slate-950 border border-slate-800 text-white"
                     />
                   </div>
@@ -985,7 +1024,7 @@ export default function StaffPortalView() {
                             Κοινοποίηση δεσμευμένης ημέρας στους συναδέλφους (μετά την έγκριση)
                           </span>
                           <span className="text-[10px] text-slate-400 block">
-                            Βοηθάει να μην ζητήσει άλλος την ίδια μέρα άδεια. Ο Εργοδότης έχει τον τελικό λόγο.
+                            Ο Εργοδότης έχει τον τελικό λόγο έγκρισης και ορατότητας.
                           </span>
                         </div>
                       </div>
@@ -1052,7 +1091,7 @@ export default function StaffPortalView() {
                         <span>Εγκεκριμένες Άδειες & Δεσμευμένες Ημέρες Βάρδιας</span>
                       </h3>
                       <p className="text-[11px] text-slate-400">
-                        Εμφανίζονται μόνο οι εγκεκριμένες απουσίες που επιτρέπεται να κοινοποιούνται στους συναδέλφους.
+                        Εμφανίζονται οι εγκεκριμένες απουσίες που κοινοποιούνται στους συναδέλφους.
                       </p>
                     </div>
 

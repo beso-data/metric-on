@@ -1,7 +1,7 @@
 // app/components/views/SuppliersView.tsx
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useMetric } from '@/app/context/MetricContext';
 import {
   Truck, Plus, Trash2, Edit3, Send,
@@ -54,318 +54,12 @@ interface PurchaseOrderRecord {
   status: 'Sent' | 'Received' | 'Cancelled';
 }
 
-const INITIAL_ENRICHED_SUPPLIERS: EnrichedSupplier[] = [
-  {
-    id: 1,
-    name: 'Taf Coffee',
-    category: 'Καφέδες & Ροφήματα',
-    contactPerson: 'Γιώργος Παπαδάκης',
-    phoneViber: '306912345678',
-    email: 'orders@tafcoffee.gr',
-    afm: '094321876',
-    iban: 'GR1601101250000000012345678',
-    paymentTerms: 'Μετρητά',
-    deliveryDays: 'Δευτέρα - Τετάρτη - Παρασκευή',
-    minOrderAmount: 80.00,
-    openBalance: 450.00,
-    catalog: [
-      {
-        id: 101,
-        sku: 'TAF-ESP-01',
-        name: 'Espresso Beans Taf (Specialty Blend)',
-        packName: 'Συσκευασία 1kg',
-        unitsPerPack: 1,
-        unit: 'kg',
-        packPriceNet: 22.50,
-        vatRate: 13,
-        currentStock: 6.5,
-        minThreshold: 8,
-        parLevel: 20
-      },
-      {
-        id: 102,
-        sku: 'TAF-DEC-02',
-        name: 'Espresso Decaf Beans (Water Process)',
-        packName: 'Συσκευασία 1kg',
-        unitsPerPack: 1,
-        unit: 'kg',
-        packPriceNet: 24.00,
-        vatRate: 13,
-        currentStock: 1.2,
-        minThreshold: 3,
-        parLevel: 6
-      },
-      {
-        id: 103,
-        sku: 'TAF-FLT-03',
-        name: 'Καφές Φίλτρου Single Origin Ethiopia',
-        packName: 'Συσκευασία 500g',
-        unitsPerPack: 0.5,
-        unit: 'kg',
-        packPriceNet: 14.50,
-        vatRate: 13,
-        currentStock: 3.0,
-        minThreshold: 2,
-        parLevel: 5
-      },
-      {
-        id: 104,
-        sku: 'TAF-CHC-04',
-        name: 'Σοκολάτα Ρόφημα Belgian 42% Cocoa',
-        packName: 'Δοχείο 2kg',
-        unitsPerPack: 2,
-        unit: 'kg',
-        packPriceNet: 18.00,
-        vatRate: 13,
-        currentStock: 2.0,
-        minThreshold: 4,
-        parLevel: 8
-      }
-    ]
-  },
-  {
-    id: 2,
-    name: 'Kudu Coffee Roasters',
-    category: 'Καφέδες & Ροφήματα',
-    contactPerson: 'Νίκος Αλεξίου',
-    phoneViber: '306987654321',
-    email: 'b2b@kuducoffee.gr',
-    afm: '800541298',
-    iban: 'GR4401401050000000098765432',
-    paymentTerms: 'Πίστωση 30 Ημέρες',
-    deliveryDays: 'Τρίτη - Πέμπτη',
-    minOrderAmount: 60.00,
-    openBalance: 210.00,
-    catalog: [
-      {
-        id: 201,
-        sku: 'KUD-COL-01',
-        name: 'Colombia Guest Microlot Espresso',
-        packName: 'Συσκευασία 1kg',
-        unitsPerPack: 1,
-        unit: 'kg',
-        packPriceNet: 25.00,
-        vatRate: 13,
-        currentStock: 2.0,
-        minThreshold: 4,
-        parLevel: 10
-      },
-      {
-        id: 202,
-        sku: 'KUD-TEA-02',
-        name: 'Πράσινο Τσάι Matcha Ceremonial',
-        packName: 'Κουτί 500g',
-        unitsPerPack: 0.5,
-        unit: 'kg',
-        packPriceNet: 29.00,
-        vatRate: 13,
-        currentStock: 1.5,
-        minThreshold: 1,
-        parLevel: 3
-      },
-      {
-        id: 203,
-        sku: 'KUD-SYR-03',
-        name: 'Σιρόπι Καραμέλα & Βανίλια Madagascar',
-        packName: 'Φιάλη 750ml',
-        unitsPerPack: 1,
-        unit: 'τεμ',
-        packPriceNet: 8.50,
-        vatRate: 24,
-        currentStock: 2,
-        minThreshold: 4,
-        parLevel: 8
-      }
-    ]
-  },
-  {
-    id: 3,
-    name: 'Φάρμα Θεσσαλίας (Γαλακτοκομικά)',
-    category: 'Γαλακτοκομικά',
-    contactPerson: 'Κώστας Μωραΐτης',
-    phoneViber: '306974455667',
-    email: 'orders@farma-thess.gr',
-    afm: '099112233',
-    iban: 'GR8201720100000000055443322',
-    paymentTerms: 'Πίστωση 15 Ημέρες',
-    deliveryDays: 'Καθημερινά (06:30 - 08:30)',
-    minOrderAmount: 45.00,
-    openBalance: 340.00,
-    catalog: [
-      {
-        id: 301,
-        sku: 'FAR-MLK-01',
-        name: 'Γάλα Φρέσκο Πλήρες 3.5% Barista',
-        packName: 'Κιβώτιο 12lt',
-        unitsPerPack: 12,
-        unit: 'lt',
-        packPriceNet: 15.60,
-        vatRate: 13,
-        currentStock: 14,
-        minThreshold: 24,
-        parLevel: 60
-      },
-      {
-        id: 302,
-        sku: 'FAR-LGT-02',
-        name: 'Γάλα Φρέσκο Ελαφρύ 1.5%',
-        packName: 'Κιβώτιο 12lt',
-        unitsPerPack: 12,
-        unit: 'lt',
-        packPriceNet: 14.40,
-        vatRate: 13,
-        currentStock: 8,
-        minThreshold: 12,
-        parLevel: 24
-      },
-      {
-        id: 303,
-        sku: 'FAR-OAT-03',
-        name: 'Φυτικό Ρόφημα Βρώμης (Oat Barista)',
-        packName: 'Κιβώτιο 8lt',
-        unitsPerPack: 8,
-        unit: 'lt',
-        packPriceNet: 19.20,
-        vatRate: 13,
-        currentStock: 16,
-        minThreshold: 12,
-        parLevel: 32
-      }
-    ]
-  },
-  {
-    id: 4,
-    name: 'Pack & Cup Hellas (Συσκευασία)',
-    category: 'Συσκευασία & Αναλώσιμα',
-    contactPerson: 'Ελένη Σταματίου',
-    phoneViber: '306933221100',
-    email: 'sales@packandcup.gr',
-    afm: '801445599',
-    iban: 'GR2102600120000000077889900',
-    paymentTerms: 'Πίστωση 30 Ημέρες',
-    deliveryDays: 'Δευτέρα - Πέμπτη',
-    minOrderAmount: 100.00,
-    openBalance: 0.00,
-    catalog: [
-      {
-        id: 401,
-        sku: 'PCK-CUP-14',
-        name: 'Ποτήρια Takeaway Διπλού Τοιχώματος 14oz',
-        packName: 'Κούτα 1.000 τεμ.',
-        unitsPerPack: 1000,
-        unit: 'τεμ',
-        packPriceNet: 54.00,
-        vatRate: 24,
-        currentStock: 320,
-        minThreshold: 500,
-        parLevel: 2000
-      },
-      {
-        id: 402,
-        sku: 'PCK-LID-90',
-        name: 'Καπάκια Ποτηριών Φ90 Μαύρα Sip',
-        packName: 'Κούτα 1.000 τεμ.',
-        unitsPerPack: 1000,
-        unit: 'τεμ',
-        packPriceNet: 28.00,
-        vatRate: 24,
-        currentStock: 1450,
-        minThreshold: 600,
-        parLevel: 2000
-      },
-      {
-        id: 403,
-        sku: 'PCK-STR-03',
-        name: 'Καλαμάκια Χάρτινα Eco Μαύρα',
-        packName: 'Κούτα 2.500 τεμ.',
-        unitsPerPack: 2500,
-        unit: 'τεμ',
-        packPriceNet: 32.50,
-        vatRate: 24,
-        currentStock: 900,
-        minThreshold: 1000,
-        parLevel: 3500
-      },
-      {
-        id: 404,
-        sku: 'PCK-BOX-04',
-        name: 'Κουτιά Kraft Club Sandwich & Burger',
-        packName: 'Πακέτο 250 τεμ.',
-        unitsPerPack: 250,
-        unit: 'τεμ',
-        packPriceNet: 36.00,
-        vatRate: 24,
-        currentStock: 110,
-        minThreshold: 150,
-        parLevel: 500
-      }
-    ]
-  }
-];
-
-const INITIAL_PURCHASE_ORDERS: PurchaseOrderRecord[] = [
-  {
-    id: 'PO-8841',
-    date: '17/11/2026 10:15',
-    supplierId: 3,
-    supplierName: 'Φάρμα Θεσσαλίας (Γαλακτοκομικά)',
-    itemsSummary: '4x Κιβώτιο 12lt Γάλα Πλήρες, 2x Κιβώτιο 8lt Βρώμης',
-    lineItems: [
-      { productId: 301, name: 'Γάλα Φρέσκο Πλήρες 3.5% Barista', packs: 4, packName: 'Κιβώτιο 12lt', packPriceNet: 15.60, vatRate: 13 },
-      { productId: 303, name: 'Φυτικό Ρόφημα Βρώμης (Oat Barista)', packs: 2, packName: 'Κιβώτιο 8lt', packPriceNet: 19.20, vatRate: 13 }
-    ],
-    totalNet: 100.80,
-    totalVat: 13.10,
-    totalGross: 113.90,
-    channel: 'Viber',
-    status: 'Sent'
-  },
-  {
-    id: 'PO-8839',
-    date: '15/11/2026 14:30',
-    supplierId: 1,
-    supplierName: 'Taf Coffee',
-    itemsSummary: '10x Συσκευασία 1kg Espresso Beans Taf',
-    lineItems: [
-      { productId: 101, name: 'Espresso Beans Taf (Specialty Blend)', packs: 10, packName: 'Συσκευασία 1kg', packPriceNet: 22.50, vatRate: 13 }
-    ],
-    totalNet: 225.00,
-    totalVat: 29.25,
-    totalGross: 254.25,
-    channel: 'Viber',
-    status: 'Received'
-  }
-];
-
 export default function SuppliersView() {
-  const { activeAccountKey, employerConfig, invoices, setInvoices, notify } = useMetric();
+  const { employerConfig, invoices, setInvoices, notify } = useMetric();
 
-  const isDemoOrEstablishedAccount =
-    activeAccountKey === 'guest_session' ||
-    employerConfig?.afm === '801948271';
-
-  const [suppliers, setSuppliers] = useState<EnrichedSupplier[]>(
-    isDemoOrEstablishedAccount ? INITIAL_ENRICHED_SUPPLIERS : []
-  );
-  const [orderQuantities, setOrderQuantities] = useState<{ [productId: number]: number }>(
-    isDemoOrEstablishedAccount ? { 101: 4, 102: 2, 301: 3 } : {}
-  );
-  const [purchaseOrders, setPurchaseOrders] = useState<PurchaseOrderRecord[]>(
-    isDemoOrEstablishedAccount ? INITIAL_PURCHASE_ORDERS : []
-  );
-
-  // Όταν αλλάζει λογαριασμός ή γίνεται νέα εγγραφή, μηδενίζονται όλα αν δεν είναι demo/established
-  useEffect(() => {
-    const isDemo =
-      activeAccountKey === 'guest_session' ||
-      employerConfig?.afm === '801948271';
-
-    if (!isDemo) {
-      setSuppliers([]);
-      setOrderQuantities({});
-      setPurchaseOrders([]);
-    }
-  }, [activeAccountKey, employerConfig?.afm]);
+  const [suppliers, setSuppliers] = useState<EnrichedSupplier[]>([]);
+  const [orderQuantities, setOrderQuantities] = useState<{ [productId: number]: number }>({});
+  const [purchaseOrders, setPurchaseOrders] = useState<PurchaseOrderRecord[]>([]);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
@@ -375,27 +69,27 @@ export default function SuppliersView() {
   const [supName, setSupName] = useState('');
   const [supCategory, setSupCategory] = useState<EnrichedSupplier['category']>('Καφέδες & Ροφήματα');
   const [supContact, setSupContact] = useState('');
-  const [supPhone, setSupPhone] = useState('3069');
+  const [supPhone, setSupPhone] = useState('');
   const [supEmail, setSupEmail] = useState('');
   const [supAfm, setSupAfm] = useState('');
-  const [supIban, setSupIban] = useState('GR');
+  const [supIban, setSupIban] = useState('');
   const [supTerms, setSupTerms] = useState<EnrichedSupplier['paymentTerms']>('Μετρητά');
-  const [supDeliveryDays, setSupDeliveryDays] = useState('Δευτέρα - Τετάρτη - Παρασκευή');
-  const [supMinOrder, setSupMinOrder] = useState<number>(50);
+  const [supDeliveryDays, setSupDeliveryDays] = useState('');
+  const [supMinOrder, setSupMinOrder] = useState<number>(0);
   const [supDraftCatalog, setSupDraftCatalog] = useState<CatalogProduct[]>([]);
 
   const [catalogModalSupplierId, setCatalogModalSupplierId] = useState<number | null>(null);
   const [editingCatalogProduct, setEditingCatalogProduct] = useState<CatalogProduct | null>(null);
   const [prodSku, setProdSku] = useState('');
   const [prodName, setProdName] = useState('');
-  const [prodPackName, setProdPackName] = useState('Συσκευασία 1kg');
+  const [prodPackName, setProdPackName] = useState('');
   const [prodUnitsPerPack, setProdUnitsPerPack] = useState<number>(1);
   const [prodUnit, setProdUnit] = useState<CatalogProduct['unit']>('kg');
-  const [prodPackPrice, setProdPackPrice] = useState<number>(20);
-  const [prodVat, setProdVat] = useState<13 | 24>(13);
-  const [prodStock, setProdStock] = useState<number>(5);
-  const [prodMinThreshold, setProdMinThreshold] = useState<number>(5);
-  const [prodParLevel, setProdParLevel] = useState<number>(15);
+  const [prodPackPrice, setProdPackPrice] = useState<number>(0);
+  const [prodVat, setProdVat] = useState<13 | 24>(24);
+  const [prodStock, setProdStock] = useState<number>(0);
+  const [prodMinThreshold, setProdMinThreshold] = useState<number>(0);
+  const [prodParLevel, setProdParLevel] = useState<number>(0);
 
   const [activeOrderDispatch, setActiveOrderDispatch] = useState<{
     supplier: EnrichedSupplier;
@@ -519,7 +213,7 @@ export default function SuppliersView() {
       });
     });
     setOrderQuantities(updated);
-    notify(`✨ Έτοιμες οι παραγγελίες! Συμπληρώθηκαν αυτόματα ${totalFilled} κωδικοί σε έλλειψη σε όλους τους προμηθευτές.`);
+    notify(`✨ Συμπληρώθηκαν αυτόματα ${totalFilled} κωδικοί σε έλλειψη.`);
   };
 
   const handleClearSupplierCart = (sup: EnrichedSupplier) => {
@@ -551,10 +245,10 @@ export default function SuppliersView() {
 
     const msg = [
       `📦 ΝΕΑ ΠΑΡΑΓΓΕΛΙΑ ΤΡΟΦΟΔΟΣΙΑΣ`,
-      `Κατάστημα: ${employerConfig?.storeName || 'Νέα Επιχείρηση'}`,
+      `Κατάστημα: ${employerConfig?.storeName || ''}`,
       `Επωνυμία: ${employerConfig?.legalTitle || ''} (ΑΦΜ: ${employerConfig?.afm || ''})`,
       `Προς: ${sup.name} (Υπεύθ.: ${sup.contactPerson})`,
-      `Επιθυμητή Παράδοση: ${defaultDeliveryDate.split('-').reverse().join('/')} (08:00 - 11:00)`,
+      `Επιθυμητή Παράδοση: ${defaultDeliveryDate.split('-').reverse().join('/')}`,
       `----------------------------------------`,
       linesFormatted,
       `----------------------------------------`,
@@ -572,7 +266,7 @@ export default function SuppliersView() {
       totalVat: summary.totalVat,
       totalGross: summary.totalGross,
       deliveryDate: defaultDeliveryDate,
-      notes: 'Παράδοση στην είσοδο τροφοδοσίας έως τις 11:00 π.μ.',
+      notes: '',
       messageText: msg
     });
   };
@@ -589,7 +283,7 @@ export default function SuppliersView() {
     } else if (channel === 'WhatsApp') {
       window.open(`https://wa.me/${cleanPhone}?text=${encodedText}`, '_blank');
     } else if (channel === 'Email') {
-      const subject = encodeURIComponent(`Νέα Παραγγελία - ${employerConfig?.storeName || 'Επιχείρηση'}`);
+      const subject = encodeURIComponent(`Νέα Παραγγελία - ${employerConfig?.storeName || ''}`);
       window.open(`mailto:${supplier.email}?subject=${subject}&body=${encodedText}`, '_blank');
     }
 
@@ -617,7 +311,7 @@ export default function SuppliersView() {
     setPurchaseOrders([newPo, ...purchaseOrders]);
     handleClearSupplierCart(supplier);
     setActiveOrderDispatch(null);
-    notify(`🚀 Η παραγγελία ${newPo.id} στάλθηκε μέσω ${channel} στον "${supplier.name}" και καταχωρήθηκε στις Ενεργές Παραγγελίες!`);
+    notify(`🚀 Η παραγγελία ${newPo.id} στάλθηκε μέσω ${channel} στον "${supplier.name}"!`);
   };
 
   const handleReceivePurchaseOrder = (po: PurchaseOrderRecord) => {
@@ -660,7 +354,7 @@ export default function SuppliersView() {
       setInvoices([newInvoice, ...(invoices || [])]);
     }
 
-    notify(`🚚 Η παραγγελία ${po.id} παραλήφθηκε! Το στοκ αυξήθηκε και εκδόθηκε αυτόματα τιμολόγιο (${po.totalGross.toFixed(2)} €) στα Οικονομικά!`);
+    notify(`🚚 Η παραγγελία ${po.id} παραλήφθηκε!`);
   };
 
   const handleReorderFromHistory = (po: PurchaseOrderRecord) => {
@@ -669,7 +363,7 @@ export default function SuppliersView() {
       updated[li.productId] = li.packs;
     });
     setOrderQuantities(updated);
-    notify(`🔄 Φορτώθηκαν ξανά στο καλάθι οι ποσότητες της παραγγελίας ${po.id} (${po.supplierName})!`);
+    notify(`🔄 Φορτώθηκαν ξανά στο καλάθι οι ποσότητες της παραγγελίας ${po.id}!`);
   };
 
   const handleOpenNewSupplierModal = () => {
@@ -677,28 +371,14 @@ export default function SuppliersView() {
     setSupName('');
     setSupCategory('Καφέδες & Ροφήματα');
     setSupContact('');
-    setSupPhone('3069');
+    setSupPhone('');
     setSupEmail('');
     setSupAfm('');
-    setSupIban('GR');
-    setSupTerms('Πίστωση 30 Ημέρες');
-    setSupDeliveryDays('Δευτέρα - Τετάρτη - Παρασκευή');
-    setSupMinOrder(60);
-    setSupDraftCatalog([
-      {
-        id: Date.now(),
-        sku: `SKU-${Math.floor(100 + Math.random() * 900)}`,
-        name: '',
-        packName: 'Συσκευασία 1kg',
-        unitsPerPack: 1,
-        unit: 'kg',
-        packPriceNet: 18.0,
-        vatRate: 13,
-        currentStock: 5,
-        minThreshold: 5,
-        parLevel: 15
-      }
-    ]);
+    setSupIban('');
+    setSupTerms('Μετρητά');
+    setSupDeliveryDays('');
+    setSupMinOrder(0);
+    setSupDraftCatalog([]);
     setShowSupplierModal(true);
   };
 
@@ -723,16 +403,16 @@ export default function SuppliersView() {
       ...prev,
       {
         id: Date.now() + Math.floor(Math.random() * 1000),
-        sku: `SKU-${Math.floor(100 + Math.random() * 900)}`,
+        sku: '',
         name: '',
-        packName: 'Κιβώτιο / Συσκευασία',
+        packName: '',
         unitsPerPack: 1,
         unit: 'kg',
-        packPriceNet: 15.0,
-        vatRate: 13,
-        currentStock: 5,
-        minThreshold: 5,
-        parLevel: 15
+        packPriceNet: 0,
+        vatRate: 24,
+        currentStock: 0,
+        minThreshold: 0,
+        parLevel: 0
       }
     ]);
   };
@@ -759,13 +439,13 @@ export default function SuppliersView() {
       .map((p) => ({
         ...p,
         name: p.name.trim(),
-        sku: p.sku.trim() || `SKU-${Math.floor(100 + Math.random() * 900)}`,
-        packName: p.packName.trim() || 'Συσκευασία',
+        sku: p.sku.trim(),
+        packName: p.packName.trim(),
         packPriceNet: Math.max(0, Number(p.packPriceNet) || 0),
         unitsPerPack: Math.max(0.01, Number(p.unitsPerPack) || 1),
         currentStock: Math.max(0, Number(p.currentStock) || 0),
         minThreshold: Math.max(0, Number(p.minThreshold) || 0),
-        parLevel: Math.max(1, Number(p.parLevel) || 10)
+        parLevel: Math.max(0, Number(p.parLevel) || 0)
       }));
 
     if (editingSupplier) {
@@ -776,7 +456,7 @@ export default function SuppliersView() {
                 ...s,
                 name: supName.trim(),
                 category: supCategory,
-                contactPerson: supContact.trim() || 'Υπεύθυνος Πωλήσεων',
+                contactPerson: supContact.trim(),
                 phoneViber: supPhone.trim(),
                 email: supEmail.trim(),
                 afm: supAfm.trim(),
@@ -789,25 +469,25 @@ export default function SuppliersView() {
             : s
         )
       );
-      notify(`✔ Ο προμηθευτής "${supName}" και ο τιμοκατάλογός του (${validCatalog.length} προϊόντα) ενημερώθηκαν!`);
+      notify(`✔ Ο προμηθευτής "${supName}" ενημερώθηκε!`);
     } else {
       const newSup: EnrichedSupplier = {
         id: Date.now(),
         name: supName.trim(),
         category: supCategory,
-        contactPerson: supContact.trim() || 'Υπεύθυνος Πωλήσεων',
-        phoneViber: supPhone.trim() || '306900000000',
-        email: supEmail.trim() || 'orders@supplier.gr',
-        afm: supAfm.trim() || '099000000',
-        iban: supIban.trim() || 'GR0000000000000000000000',
+        contactPerson: supContact.trim(),
+        phoneViber: supPhone.trim(),
+        email: supEmail.trim(),
+        afm: supAfm.trim(),
+        iban: supIban.trim(),
         paymentTerms: supTerms,
         deliveryDays: supDeliveryDays,
-        minOrderAmount: Number(supMinOrder) || 50,
+        minOrderAmount: Number(supMinOrder) || 0,
         openBalance: 0,
         catalog: validCatalog
       };
       setSuppliers([newSup, ...suppliers]);
-      notify(`✔ Ο νέος προμηθευτής "${newSup.name}" καταχωρήθηκε μαζί με ${validCatalog.length} προϊόντα στον τιμοκατάλογό του!`);
+      notify(`✔ Ο νέος προμηθευτής "${newSup.name}" καταχωρήθηκε!`);
     }
     setShowSupplierModal(false);
   };
@@ -820,16 +500,16 @@ export default function SuppliersView() {
   const handleOpenAddCatalogProduct = (supplierId: number) => {
     setCatalogModalSupplierId(supplierId);
     setEditingCatalogProduct(null);
-    setProdSku(`SKU-${Math.floor(100 + Math.random() * 900)}`);
+    setProdSku('');
     setProdName('');
-    setProdPackName('Κιβώτιο / Συσκευασία');
+    setProdPackName('');
     setProdUnitsPerPack(1);
     setProdUnit('kg');
-    setProdPackPrice(15.0);
-    setProdVat(13);
-    setProdStock(5);
-    setProdMinThreshold(5);
-    setProdParLevel(15);
+    setProdPackPrice(0);
+    setProdVat(24);
+    setProdStock(0);
+    setProdMinThreshold(0);
+    setProdParLevel(0);
   };
 
   const handleOpenEditCatalogProduct = (supplierId: number, prod: CatalogProduct) => {
@@ -853,9 +533,9 @@ export default function SuppliersView() {
 
     const payload: CatalogProduct = {
       id: editingCatalogProduct ? editingCatalogProduct.id : Date.now(),
-      sku: prodSku.trim() || 'SKU-01',
+      sku: prodSku.trim(),
       name: prodName.trim(),
-      packName: prodPackName.trim() || 'Συσκευασία',
+      packName: prodPackName.trim(),
       unitsPerPack: Math.max(0.01, Number(prodUnitsPerPack)),
       unit: prodUnit,
       packPriceNet: Math.max(0, Number(prodPackPrice)),
@@ -880,7 +560,7 @@ export default function SuppliersView() {
 
     setCatalogModalSupplierId(null);
     setEditingCatalogProduct(null);
-    notify(`✔ Ο τιμοκατάλογος ενημερώθηκε με το είδος "${payload.name}"!`);
+    notify(`✔ Το είδος "${payload.name}" αποθηκεύτηκε στον τιμοκατάλογο!`);
   };
 
   const handleDeleteCatalogProduct = (supplierId: number, prodId: number, prodNameStr: string) => {
@@ -896,7 +576,7 @@ export default function SuppliersView() {
 
   return (
     <div className="space-y-6 text-slate-100">
-      
+
       {/* Top Header & Global Order Controls */}
       <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-5 shadow-lg">
         <div className="flex flex-col xl:flex-row items-start xl:items-center justify-between gap-4 border-b border-slate-800 pb-5">
@@ -913,7 +593,7 @@ export default function SuppliersView() {
               )}
             </div>
             <p className="text-xs text-slate-400 mt-1">
-              Επιλέξτε ποσότητες (- / +) απευθείας πάνω στον κατάλογο κάθε προμηθευτή ή πατήστε «Επεξεργασία» για να προσθέσετε/αφαιρέσετε προϊόντα.
+              Διαχειριστείτε τους προμηθευτές σας, τους τιμοκαταλόγους τους και τις παραγγελίες σας από το 0.
             </p>
           </div>
 
@@ -942,7 +622,7 @@ export default function SuppliersView() {
             <span className="text-xs text-slate-400 block">Συνεργαζόμενοι Προμηθευτές</span>
             <p className="text-2xl font-black text-white">{suppliers.length} Εταιρείες</p>
             <span className="text-[10px] text-emerald-400 block">
-              {globalKpis.totalCatalogSkus} συμβεβλημένοι κωδικοί τιμοκαταλόγου
+              {globalKpis.totalCatalogSkus} κωδικοί τιμοκαταλόγου
             </span>
           </div>
 
@@ -958,7 +638,7 @@ export default function SuppliersView() {
             <span className="text-xs text-slate-400 block">Αναμενόμενες Παραλαβές (Σε εξέλιξη)</span>
             <p className="text-2xl font-black text-blue-400">{globalKpis.pendingDeliveriesCount} Παραγγελίες</p>
             <span className="text-[10px] text-slate-500 block">
-              Έτοιμες για παραλαβή & αυτόματη ενημέρωση στοκ
+              Παραλαβή & αυτόματη ενημέρωση στοκ
             </span>
           </div>
 
@@ -966,7 +646,7 @@ export default function SuppliersView() {
             <span className="text-xs text-slate-400 block">Ανοιχτό Υπόλοιπο Πιστώσεων</span>
             <p className="text-2xl font-black text-amber-400">{globalKpis.totalOpenBalance.toFixed(2)} €</p>
             <span className="text-[10px] text-slate-500 block">
-              Συνολικές οφειλές σε προμηθευτές με πίστωση
+              Οφειλές σε προμηθευτές με πίστωση
             </span>
           </div>
         </div>
@@ -1002,291 +682,302 @@ export default function SuppliersView() {
         </div>
       </div>
 
-      {/* Suppliers Cards with Embedded Interactive Catalogs & 1-Click Ordering */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        {filteredSuppliers.map((sup) => {
-          const cart = getSupplierCartSummary(sup);
-          const moqProgress = Math.min(100, Math.round((cart.totalNet / (sup.minOrderAmount || 1)) * 100));
-          const isMoqReached = cart.totalNet >= sup.minOrderAmount;
+      {/* Suppliers Cards */}
+      {filteredSuppliers.length === 0 ? (
+        <div className="p-10 rounded-2xl bg-slate-900 border border-slate-800 text-center space-y-3">
+          <p className="text-sm font-bold text-white">Δεν υπάρχουν καταχωρημένοι προμηθευτές ακόμα.</p>
+          <p className="text-xs text-slate-400">
+            Πατήστε «+ Νέος Προμηθευτής & Προϊόντα» για να προσθέσετε τους δικούς σας προμηθευτές από το 0.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+          {filteredSuppliers.map((sup) => {
+            const cart = getSupplierCartSummary(sup);
+            const moqProgress =
+              sup.minOrderAmount > 0
+                ? Math.min(100, Math.round((cart.totalNet / sup.minOrderAmount) * 100))
+                : 100;
+            const isMoqReached = cart.totalNet >= sup.minOrderAmount;
 
-          return (
-            <div
-              key={sup.id}
-              className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-5 flex flex-col justify-between shadow-lg hover:border-slate-700 transition"
-            >
-              <div className="space-y-4">
-                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-800 pb-4">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-base font-black text-white">{sup.name}</h3>
-                      <span
-                        className={`px-2.5 py-0.5 rounded-lg text-[10px] font-extrabold border ${
-                          sup.paymentTerms === 'Μετρητά'
-                            ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
-                            : 'bg-blue-500/10 text-blue-400 border-blue-500/30'
-                        }`}
-                      >
-                        {sup.paymentTerms}
-                      </span>
-                      {cart.lowStockItemsCount > 0 && (
-                        <span className="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                          {cart.lowStockItemsCount} Ελλείψεις
+            return (
+              <div
+                key={sup.id}
+                className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-5 flex flex-col justify-between shadow-lg hover:border-slate-700 transition"
+              >
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-800 pb-4">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h3 className="text-base font-black text-white">{sup.name}</h3>
+                        <span
+                          className={`px-2.5 py-0.5 rounded-lg text-[10px] font-extrabold border ${
+                            sup.paymentTerms === 'Μετρητά'
+                              ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+                              : 'bg-blue-500/10 text-blue-400 border-blue-500/30'
+                          }`}
+                        >
+                          {sup.paymentTerms}
                         </span>
+                        {cart.lowStockItemsCount > 0 && (
+                          <span className="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                            {cart.lowStockItemsCount} Ελλείψεις
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-slate-400 mt-1">
+                        Υπεύθυνος: <span className="text-slate-200 font-bold">{sup.contactPerson || '—'}</span>
+                        {sup.phoneViber && (
+                          <>
+                            {' '}• Τηλ/Viber:{' '}
+                            <span className="text-emerald-400 font-mono font-bold">+{sup.phoneViber}</span>
+                          </>
+                        )}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        onClick={() => handleAutoFillLowStockForSupplier(sup)}
+                        className="px-2.5 py-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[11px] font-extrabold flex items-center gap-1 transition"
+                      >
+                        <Sparkles className="h-3.5 w-3.5" />
+                        <span>Γέμισμα Ελλείψεων</span>
+                      </button>
+                      <button
+                        onClick={() => handleOpenEditSupplierModal(sup)}
+                        className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white border border-slate-700 text-[11px] font-bold flex items-center gap-1 transition"
+                      >
+                        <Edit3 className="h-3.5 w-3.5 text-emerald-400" />
+                        <span>Επεξεργασία / Προϊόντα</span>
+                      </button>
+                      <button
+                        onClick={() => handleDeleteSupplier(sup.id, sup.name)}
+                        className="p-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/25 transition"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px] bg-slate-950 p-3 rounded-xl border border-slate-800/80">
+                    <div>
+                      <span className="text-slate-500 block text-[10px]">Ημέρες Παράδοσης:</span>
+                      <span className="text-slate-200 font-bold">{sup.deliveryDays || '—'}</span>
+                    </div>
+                    <div>
+                      <span className="text-slate-500 block text-[10px]">ΑΦΜ & IBAN:</span>
+                      <span className="text-slate-300 font-mono">
+                        {sup.afm || '—'} {sup.iban ? `• ${sup.iban.slice(0, 8)}...` : ''}
+                      </span>
+                    </div>
+                    <div className="col-span-2 sm:col-span-1 sm:text-right">
+                      <span className="text-slate-500 block text-[10px]">Ανοιχτό Υπόλοιπο:</span>
+                      <span className={`font-mono font-extrabold ${sup.openBalance > 0 ? 'text-amber-400' : 'text-emerald-400'}`}>
+                        {sup.openBalance.toFixed(2)} €
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-extrabold text-slate-300 flex items-center gap-1.5">
+                        <Layers className="h-3.5 w-3.5 text-emerald-400" />
+                        <span>Τιμοκατάλογος ({sup.catalog.length} είδη)</span>
+                      </span>
+                      <button
+                        onClick={() => handleOpenAddCatalogProduct(sup.id)}
+                        className="px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[11px] font-extrabold flex items-center gap-1 transition"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        <span>+ Προσθήκη Είδους</span>
+                      </button>
+                    </div>
+
+                    <div className="bg-slate-950 rounded-xl border border-slate-800 overflow-hidden">
+                      {sup.catalog.length === 0 ? (
+                        <div className="p-6 text-center space-y-2">
+                          <p className="text-xs text-slate-400">Δεν έχουν καταχωρηθεί προϊόντα σε αυτόν τον προμηθευτή.</p>
+                          <button
+                            onClick={() => handleOpenAddCatalogProduct(sup.id)}
+                            className="px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-extrabold text-xs inline-flex items-center gap-1"
+                          >
+                            <Plus className="h-3.5 w-3.5" />
+                            <span>Προσθήκη Πρώτου Προϊόντος</span>
+                          </button>
+                        </div>
+                      ) : (
+                        <table className="w-full text-left text-xs">
+                          <thead className="bg-slate-900/90 text-slate-400 border-b border-slate-800 text-[10px]">
+                            <tr>
+                              <th className="p-2.5">Είδος / Συσκευασία</th>
+                              <th className="p-2.5 text-center">Στοκ</th>
+                              <th className="p-2.5 text-right">Τιμή Συσκ.</th>
+                              <th className="p-2.5 text-center">Ποσότητα</th>
+                              <th className="p-2.5 text-right">Σύνολο</th>
+                              <th className="p-2.5 text-right"></th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-800/60">
+                            {sup.catalog.map((prod) => {
+                              const qty = orderQuantities[prod.id] || 0;
+                              const isLow = prod.currentStock <= prod.minThreshold;
+                              const lineNet = +(qty * prod.packPriceNet).toFixed(2);
+
+                              return (
+                                <tr
+                                  key={prod.id}
+                                  className={`transition ${
+                                    qty > 0
+                                      ? 'bg-purple-500/10'
+                                      : isLow
+                                        ? 'bg-amber-500/5'
+                                        : 'hover:bg-slate-900/40'
+                                  }`}
+                                >
+                                  <td className="p-2.5">
+                                    <div className="flex items-center gap-1.5">
+                                      <span className="font-bold text-white">{prod.name}</span>
+                                      {isLow && (
+                                        <span className="px-1.5 py-0.2 rounded text-[9px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                                          Έλλειψη
+                                        </span>
+                                      )}
+                                    </div>
+                                    <span className="text-[10px] text-slate-400 block">
+                                      {prod.packName} • ΦΠΑ {prod.vatRate}% {prod.sku ? `(${prod.sku})` : ''}
+                                    </span>
+                                  </td>
+
+                                  <td className="p-2.5 text-center font-mono">
+                                    <span className={`font-bold ${isLow ? 'text-amber-400' : 'text-slate-300'}`}>
+                                      {prod.currentStock} {prod.unit}
+                                    </span>
+                                    <span className="text-[9px] text-slate-500 block">Όριο: {prod.minThreshold}</span>
+                                  </td>
+
+                                  <td className="p-2.5 text-right font-mono">
+                                    <span className="text-white font-bold">{prod.packPriceNet.toFixed(2)} €</span>
+                                  </td>
+
+                                  <td className="p-2.5 text-center">
+                                    <div className="inline-flex items-center gap-1 bg-slate-900 px-1.5 py-1 rounded-lg border border-slate-800">
+                                      <button
+                                        type="button"
+                                        onClick={() => handleAdjustOrderQty(prod.id, -1)}
+                                        className="h-5 w-5 rounded bg-slate-950 hover:bg-slate-800 text-slate-300 font-mono font-bold flex items-center justify-center"
+                                      >
+                                        -
+                                      </button>
+                                      <input
+                                        type="number"
+                                        min="0"
+                                        value={qty}
+                                        onChange={(e) =>
+                                          setOrderQuantities({
+                                            ...orderQuantities,
+                                            [prod.id]: Math.max(0, parseInt(e.target.value) || 0)
+                                          })
+                                        }
+                                        className={`w-10 bg-transparent text-center font-mono font-black focus:outline-none ${
+                                          qty > 0 ? 'text-purple-300' : 'text-slate-500'
+                                        }`}
+                                      />
+                                      <button
+                                        type="button"
+                                        onClick={() => handleAdjustOrderQty(prod.id, 1)}
+                                        className="h-5 w-5 rounded bg-purple-600/30 hover:bg-purple-600 text-purple-200 font-mono font-bold flex items-center justify-center transition"
+                                      >
+                                        +
+                                      </button>
+                                    </div>
+                                  </td>
+
+                                  <td className="p-2.5 text-right font-mono font-bold">
+                                    <span className={qty > 0 ? 'text-emerald-400' : 'text-slate-600'}>
+                                      {lineNet.toFixed(2)} €
+                                    </span>
+                                  </td>
+
+                                  <td className="p-2.5 text-right whitespace-nowrap">
+                                    <button
+                                      onClick={() => handleOpenEditCatalogProduct(sup.id, prod)}
+                                      className="p-1 text-slate-400 hover:text-white"
+                                    >
+                                      <Edit3 className="h-3.5 w-3.5" />
+                                    </button>
+                                    <button
+                                      onClick={() => handleDeleteCatalogProduct(sup.id, prod.id, prod.name)}
+                                      className="p-1 text-red-400/80 hover:text-red-400 ml-1"
+                                    >
+                                      <Trash2 className="h-3.5 w-3.5" />
+                                    </button>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
                       )}
                     </div>
-                    <p className="text-xs text-slate-400 mt-1">
-                      Υπεύθυνος: <span className="text-slate-200 font-bold">{sup.contactPerson}</span> • Τηλ/Viber:{' '}
-                      <span className="text-emerald-400 font-mono font-bold">+{sup.phoneViber}</span>
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      onClick={() => handleAutoFillLowStockForSupplier(sup)}
-                      title="Αυτόματο γέμισμα ειδών που τελειώνουν"
-                      className="px-2.5 py-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[11px] font-extrabold flex items-center gap-1 transition"
-                    >
-                      <Sparkles className="h-3.5 w-3.5" />
-                      <span>Γέμισμα Ελλείψεων</span>
-                    </button>
-                    <button
-                      onClick={() => handleOpenEditSupplierModal(sup)}
-                      title="Επεξεργασία Προμηθευτή & Προσθήκη/Αφαίρεση Προϊόντων"
-                      className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white border border-slate-700 text-[11px] font-bold flex items-center gap-1 transition"
-                    >
-                      <Edit3 className="h-3.5 w-3.5 text-emerald-400" />
-                      <span>Επεξεργασία / Προϊόντα</span>
-                    </button>
-                    <button
-                      onClick={() => handleDeleteSupplier(sup.id, sup.name)}
-                      title="Διαγραφή Προμηθευτή"
-                      className="p-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/25 transition"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px] bg-slate-950 p-3 rounded-xl border border-slate-800/80">
-                  <div>
-                    <span className="text-slate-500 block text-[10px]">Ημέρες Παράδοσης:</span>
-                    <span className="text-slate-200 font-bold">{sup.deliveryDays}</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-500 block text-[10px]">ΑΦΜ & IBAN:</span>
-                    <span className="text-slate-300 font-mono">
-                      {sup.afm} • {sup.iban.slice(0, 8)}...
-                    </span>
-                  </div>
-                  <div className="col-span-2 sm:col-span-1 sm:text-right">
-                    <span className="text-slate-500 block text-[10px]">Ανοιχτό Υπόλοιπο:</span>
-                    <span className={`font-mono font-extrabold ${sup.openBalance > 0 ? 'text-amber-400' : 'text-emerald-400'}`}>
-                      {sup.openBalance.toFixed(2)} €
-                    </span>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-extrabold text-slate-300 flex items-center gap-1.5">
-                      <Layers className="h-3.5 w-3.5 text-emerald-400" />
-                      <span>Τιμοκατάλογος & Επιλογή Ποσότητας Παραγγελίας ({sup.catalog.length} είδη)</span>
-                    </span>
-                    <button
-                      onClick={() => handleOpenAddCatalogProduct(sup.id)}
-                      className="px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[11px] font-extrabold flex items-center gap-1 transition"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                      <span>+ Γρήγορη Προσθήκη Είδους</span>
-                    </button>
-                  </div>
-
-                  <div className="bg-slate-950 rounded-xl border border-slate-800 overflow-hidden">
-                    {sup.catalog.length === 0 ? (
-                      <div className="p-6 text-center space-y-2">
-                        <p className="text-xs text-slate-400">Δεν έχουν καταχωρηθεί προϊόντα σε αυτόν τον προμηθευτή.</p>
-                        <button
-                          onClick={() => handleOpenAddCatalogProduct(sup.id)}
-                          className="px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-extrabold text-xs inline-flex items-center gap-1"
-                        >
-                          <Plus className="h-3.5 w-3.5" />
-                          <span>Προσθήκη Πρώτου Προϊόντος</span>
-                        </button>
+                <div className="pt-4 border-t border-slate-800 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="space-y-1 flex-1 min-w-[180px]">
+                      <div className="flex justify-between text-[10px]">
+                        <span className="text-slate-400">
+                          Ελάχιστη Παραγγελία (MOQ: {sup.minOrderAmount.toFixed(2)} €)
+                        </span>
+                        <span className={isMoqReached ? 'text-emerald-400 font-bold' : 'text-amber-400 font-bold'}>
+                          {isMoqReached ? '✔ Καλύφθηκε' : `Υπολείπονται ${(sup.minOrderAmount - cart.totalNet).toFixed(2)} €`}
+                        </span>
                       </div>
-                    ) : (
-                      <table className="w-full text-left text-xs">
-                        <thead className="bg-slate-900/90 text-slate-400 border-b border-slate-800 text-[10px]">
-                          <tr>
-                            <th className="p-2.5">Είδος / Συσκευασία</th>
-                            <th className="p-2.5 text-center">Στοκ</th>
-                            <th className="p-2.5 text-right">Τιμή Συσκ.</th>
-                            <th className="p-2.5 text-center">Ποσότητα Παραγγελίας</th>
-                            <th className="p-2.5 text-right">Σύνολο</th>
-                            <th className="p-2.5 text-right"></th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-800/60">
-                          {sup.catalog.map((prod) => {
-                            const qty = orderQuantities[prod.id] || 0;
-                            const isLow = prod.currentStock <= prod.minThreshold;
-                            const lineNet = +(qty * prod.packPriceNet).toFixed(2);
+                      <div className="w-full bg-slate-950 h-1.5 rounded-full overflow-hidden border border-slate-800">
+                        <div
+                          className={`h-full transition-all ${isMoqReached ? 'bg-emerald-500' : 'bg-amber-500'}`}
+                          style={{ width: `${moqProgress}%` }}
+                        />
+                      </div>
+                    </div>
 
-                            return (
-                              <tr
-                                key={prod.id}
-                                className={`transition ${
-                                  qty > 0
-                                    ? 'bg-purple-500/10'
-                                    : isLow
-                                      ? 'bg-amber-500/5'
-                                      : 'hover:bg-slate-900/40'
-                                }`}
-                              >
-                                <td className="p-2.5">
-                                  <div className="flex items-center gap-1.5">
-                                    <span className="font-bold text-white">{prod.name}</span>
-                                    {isLow && (
-                                      <span className="px-1.5 py-0.2 rounded text-[9px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                                        Έλλειψη
-                                      </span>
-                                    )}
-                                  </div>
-                                  <span className="text-[10px] text-slate-400 block">
-                                    {prod.packName} • ΦΠΑ {prod.vatRate}% ({prod.sku})
-                                  </span>
-                                </td>
+                    <div className="text-right font-mono pl-3">
+                      <span className="text-[10px] text-slate-400 block">
+                        Καθαρά: {cart.totalNet.toFixed(2)} € + ΦΠΑ: {cart.totalVat.toFixed(2)} €
+                      </span>
+                      <span className="text-base font-black text-emerald-400">
+                        Σύνολο: {cart.totalGross.toFixed(2)} €
+                      </span>
+                    </div>
+                  </div>
 
-                                <td className="p-2.5 text-center font-mono">
-                                  <span className={`font-bold ${isLow ? 'text-amber-400' : 'text-slate-300'}`}>
-                                    {prod.currentStock} {prod.unit}
-                                  </span>
-                                  <span className="text-[9px] text-slate-500 block">Όριο: {prod.minThreshold}</span>
-                                </td>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      onClick={() => handlePrepareOrderDispatch(sup)}
+                      className="flex-1 py-2.5 px-4 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-lg shadow-purple-600/20 transition"
+                    >
+                      <Send className="h-4 w-4" />
+                      <span>
+                        Αποστολή Παραγγελίας Viber / WhatsApp ({cart.lines.length} είδη)
+                      </span>
+                    </button>
 
-                                <td className="p-2.5 text-right font-mono">
-                                  <span className="text-white font-bold">{prod.packPriceNet.toFixed(2)} €</span>
-                                </td>
-
-                                <td className="p-2.5 text-center">
-                                  <div className="inline-flex items-center gap-1 bg-slate-900 px-1.5 py-1 rounded-lg border border-slate-800">
-                                    <button
-                                      type="button"
-                                      onClick={() => handleAdjustOrderQty(prod.id, -1)}
-                                      className="h-5 w-5 rounded bg-slate-950 hover:bg-slate-800 text-slate-300 font-mono font-bold flex items-center justify-center"
-                                    >
-                                      -
-                                    </button>
-                                    <input
-                                      type="number"
-                                      min="0"
-                                      value={qty}
-                                      onChange={(e) =>
-                                        setOrderQuantities({
-                                          ...orderQuantities,
-                                          [prod.id]: Math.max(0, parseInt(e.target.value) || 0)
-                                        })
-                                      }
-                                      className={`w-10 bg-transparent text-center font-mono font-black focus:outline-none ${
-                                        qty > 0 ? 'text-purple-300' : 'text-slate-500'
-                                      }`}
-                                    />
-                                    <button
-                                      type="button"
-                                      onClick={() => handleAdjustOrderQty(prod.id, 1)}
-                                      className="h-5 w-5 rounded bg-purple-600/30 hover:bg-purple-600 text-purple-200 font-mono font-bold flex items-center justify-center transition"
-                                    >
-                                      +
-                                    </button>
-                                  </div>
-                                </td>
-
-                                <td className="p-2.5 text-right font-mono font-bold">
-                                  <span className={qty > 0 ? 'text-emerald-400' : 'text-slate-600'}>
-                                    {lineNet.toFixed(2)} €
-                                  </span>
-                                </td>
-
-                                <td className="p-2.5 text-right whitespace-nowrap">
-                                  <button
-                                    onClick={() => handleOpenEditCatalogProduct(sup.id, prod)}
-                                    title="Επεξεργασία Τιμής / Είδους"
-                                    className="p-1 text-slate-400 hover:text-white"
-                                  >
-                                    <Edit3 className="h-3.5 w-3.5" />
-                                  </button>
-                                  <button
-                                    onClick={() => handleDeleteCatalogProduct(sup.id, prod.id, prod.name)}
-                                    title="Αφαίρεση Είδους από τον Προμηθευτή"
-                                    className="p-1 text-red-400/80 hover:text-red-400 ml-1"
-                                  >
-                                    <Trash2 className="h-3.5 w-3.5" />
-                                  </button>
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
+                    {cart.lines.length > 0 && (
+                      <button
+                        onClick={() => handleClearSupplierCart(sup)}
+                        className="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold border border-slate-700 transition"
+                      >
+                        Καθαρισμός
+                      </button>
                     )}
                   </div>
                 </div>
               </div>
-
-              <div className="pt-4 border-t border-slate-800 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <div className="space-y-1 flex-1 min-w-[180px]">
-                    <div className="flex justify-between text-[10px]">
-                      <span className="text-slate-400">
-                        Ελάχιστη Παραγγελία (MOQ: {sup.minOrderAmount.toFixed(2)} €)
-                      </span>
-                      <span className={isMoqReached ? 'text-emerald-400 font-bold' : 'text-amber-400 font-bold'}>
-                        {isMoqReached ? '✔ Καλύφθηκε' : `Υπολείπονται ${(sup.minOrderAmount - cart.totalNet).toFixed(2)} €`}
-                      </span>
-                    </div>
-                    <div className="w-full bg-slate-950 h-1.5 rounded-full overflow-hidden border border-slate-800">
-                      <div
-                        className={`h-full transition-all ${isMoqReached ? 'bg-emerald-500' : 'bg-amber-500'}`}
-                        style={{ width: `${moqProgress}%` }}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="text-right font-mono pl-3">
-                    <span className="text-[10px] text-slate-400 block">
-                      Καθαρά: {cart.totalNet.toFixed(2)} € + ΦΠΑ: {cart.totalVat.toFixed(2)} €
-                    </span>
-                    <span className="text-base font-black text-emerald-400">
-                      Σύνολο: {cart.totalGross.toFixed(2)} €
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    onClick={() => handlePrepareOrderDispatch(sup)}
-                    className="flex-1 py-2.5 px-4 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-lg shadow-purple-600/20 transition"
-                  >
-                    <Send className="h-4 w-4" />
-                    <span>
-                      Αποστολή Παραγγελίας Viber / WhatsApp ({cart.lines.length} είδη)
-                    </span>
-                  </button>
-
-                  {cart.lines.length > 0 && (
-                    <button
-                      onClick={() => handleClearSupplierCart(sup)}
-                      title="Μηδενισμός Καλαθιού"
-                      className="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold border border-slate-700 transition"
-                    >
-                      Καθαρισμός
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* Section 2: Purchase Orders History */}
       <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4 shadow-lg">
@@ -1297,7 +988,7 @@ export default function SuppliersView() {
               <span>Ιστορικό & Ενεργές Παραγγελίες Προμηθευτών (Purchase Orders)</span>
             </h3>
             <p className="text-[11px] text-slate-400">
-              Μόλις παραλάβετε τα εμπορεύματα, πατήστε «Παραλαβή (+Στοκ & Τιμολόγιο)» για να ενημερωθεί αυτόματα η αποθήκη και τα οικονομικά.
+              Παραλαβή εμπορευμάτων με ενημέρωση στοκ και τιμολογίων.
             </p>
           </div>
           <span className="text-xs text-slate-400 font-mono">{purchaseOrders.length} Παραγγελίες</span>
@@ -1358,7 +1049,6 @@ export default function SuppliersView() {
                       )}
                       <button
                         onClick={() => handleReorderFromHistory(po)}
-                        title="Επανάληψη αυτής της παραγγελίας"
                         className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-[11px] inline-flex items-center gap-1 border border-slate-700 transition"
                       >
                         <RotateCcw className="h-3.5 w-3.5 text-blue-400" />
@@ -1397,7 +1087,7 @@ export default function SuppliersView() {
 
             <div className="space-y-2 text-xs">
               <label className="text-slate-400 font-bold block">
-                Έτοιμο Μήνυμα Παραγγελίας (Μπορείτε να προσθέσετε σχόλιο πριν την αποστολή):
+                Έτοιμο Μήνυμα Παραγγελίας:
               </label>
               <textarea
                 rows={11}
@@ -1463,9 +1153,6 @@ export default function SuppliersView() {
                       : 'Καταχώρηση Νέου Προμηθευτή & Τιμοκαταλόγου Προϊόντων'}
                   </span>
                 </h3>
-                <p className="text-[11px] text-slate-400">
-                  Συμπληρώστε τα στοιχεία της εταιρείας και προσθέστε ή αφαιρέστε προϊόντα από τον τιμοκατάλογό της.
-                </p>
               </div>
               <button type="button" onClick={() => setShowSupplierModal(false)} className="text-slate-400 hover:text-white">
                 <X className="h-5 w-5" />
@@ -1480,7 +1167,6 @@ export default function SuppliersView() {
                   required
                   value={supName}
                   onChange={(e) => setSupName(e.target.value)}
-                  placeholder="π.χ. Taf Coffee"
                   className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-white font-bold"
                 />
               </div>
@@ -1506,7 +1192,6 @@ export default function SuppliersView() {
                   type="text"
                   value={supContact}
                   onChange={(e) => setSupContact(e.target.value)}
-                  placeholder="π.χ. Γιώργος Παπαδάκης"
                   className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-white"
                 />
               </div>
@@ -1517,7 +1202,6 @@ export default function SuppliersView() {
                   type="text"
                   value={supPhone}
                   onChange={(e) => setSupPhone(e.target.value)}
-                  placeholder="3069xxxxxxxx"
                   className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-emerald-400 font-mono font-bold"
                 />
               </div>
@@ -1594,9 +1278,6 @@ export default function SuppliersView() {
                     <Package className="h-4 w-4 text-emerald-400" />
                     <span>Προϊόντα & Τιμοκατάλογος Προμηθευτή ({supDraftCatalog.length} είδη)</span>
                   </h4>
-                  <p className="text-[11px] text-slate-400">
-                    Καταχωρήστε εδώ όλα τα προϊόντα που προμηθεύεστε από τη συγκεκριμένη εταιρεία ή διαγράψτε όσα δεν χρειάζεστε.
-                  </p>
                 </div>
                 <button
                   type="button"
@@ -1609,8 +1290,8 @@ export default function SuppliersView() {
               </div>
 
               {supDraftCatalog.length === 0 ? (
-                <div className="p-6 text-center text-xs text-slate-400 space-y-2">
-                  <p>Δεν υπάρχουν προϊόντα στη λίστα. Πατήστε «+ Προσθήκη Γραμμής Προϊόντος» για να προσθέσετε είδη.</p>
+                <div className="p-6 text-center text-xs text-slate-400">
+                  Δεν υπάρχουν προϊόντα στη λίστα. Πατήστε «+ Προσθήκη Γραμμής Προϊόντος».
                 </div>
               ) : (
                 <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
@@ -1625,7 +1306,6 @@ export default function SuppliersView() {
                           type="text"
                           value={item.sku}
                           onChange={(e) => handleUpdateDraftProductRow(item.id, 'sku', e.target.value)}
-                          placeholder="SKU-01"
                           className="w-full px-2 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-300 font-mono text-[11px]"
                         />
                       </div>
@@ -1638,7 +1318,6 @@ export default function SuppliersView() {
                           type="text"
                           value={item.name}
                           onChange={(e) => handleUpdateDraftProductRow(item.id, 'name', e.target.value)}
-                          placeholder="π.χ. Espresso Beans 1kg"
                           className="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-white font-bold"
                         />
                       </div>
@@ -1649,7 +1328,6 @@ export default function SuppliersView() {
                           type="text"
                           value={item.packName}
                           onChange={(e) => handleUpdateDraftProductRow(item.id, 'packName', e.target.value)}
-                          placeholder="π.χ. Κιβώτιο 12lt"
                           className="w-full px-2 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-200"
                         />
                       </div>
@@ -1711,7 +1389,6 @@ export default function SuppliersView() {
                         <button
                           type="button"
                           onClick={() => handleRemoveDraftProductRow(item.id)}
-                          title="Αφαίρεση Προϊόντος"
                           className="p-2 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/25 transition"
                         >
                           <Trash2 className="h-4 w-4" />
@@ -1782,8 +1459,8 @@ export default function SuppliersView() {
                   onChange={(e) => setProdVat(Number(e.target.value) as 13 | 24)}
                   className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white font-bold"
                 >
-                  <option value={13}>ΦΠΑ 13% (Τρόφιμα / Καφές)</option>
-                  <option value={24}>ΦΠΑ 24% (Αναλώσιμα / Συσκευασία)</option>
+                  <option value={13}>ΦΠΑ 13%</option>
+                  <option value={24}>ΦΠΑ 24%</option>
                 </select>
               </div>
 
@@ -1794,7 +1471,6 @@ export default function SuppliersView() {
                   required
                   value={prodName}
                   onChange={(e) => setProdName(e.target.value)}
-                  placeholder="π.χ. Espresso Beans 1kg"
                   className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white font-bold"
                 />
               </div>
@@ -1805,7 +1481,6 @@ export default function SuppliersView() {
                   type="text"
                   value={prodPackName}
                   onChange={(e) => setProdPackName(e.target.value)}
-                  placeholder="π.χ. Κιβώτιο 12lt"
                   className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white"
                 />
               </div>

@@ -1,12 +1,12 @@
 // app/components/views/SalesView.tsx
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
 import { useMetric } from '@/app/context/MetricContext';
-import { 
-  TrendingUp, DollarSign, Receipt, Printer, Plus, Trash2, Edit3, 
-  Check, X, Vault, PackageCheck, Calculator, Archive, 
-  Calendar, User, Upload, Download, ChevronLeft, ChevronRight, 
+import {
+  TrendingUp, DollarSign, Receipt, Plus, Trash2, Edit3,
+  Check, X, Vault, PackageCheck, Calculator, Archive,
+  Calendar, User, Upload, Download, ChevronLeft, ChevronRight,
   FolderOpen, CheckCircle2, Sparkles, FileText, ClipboardPaste
 } from 'lucide-react';
 
@@ -25,76 +25,22 @@ interface DaySnapshot {
   soldProducts: { id: number; name: string; qty: number; price: number; unitBomCost: number; isCoffee: boolean }[];
 }
 
-const INITIAL_HISTORICAL_DAYS: { [date: string]: DaySnapshot } = {
-  '2026-11-17': {
-    date: '2026-11-17',
-    shift: 'Ολοήμερο Κλείσιμο',
-    cashier: 'Βησσαρίων (Διαχειριστής)',
-    zPrintedCash: 690.00,
-    posCards: 945.50,
-    efoodSales: 215.00,
-    woltSales: 185.00,
-    boxSales: 32.00,
-    cashFloat: 150.00,
-    physicalDrawerCounted: 822.00,
-    drawerExpenses: [
-      { id: 101, reason: 'Πάγος 3 σακούλες (Χθες 17/11)', category: 'Αναλώσιμα', amount: 7.50, time: '11:15' },
-      { id: 102, reason: 'Γάλατα έκτακτης ανάγκης', category: 'Πρώτες Ύλες', amount: 10.50, time: '14:40' }
-    ],
-    soldProducts: [
-      { id: 1, name: 'Espresso Single', qty: 118, price: 2.20, unitBomCost: 0.18, isCoffee: true },
-      { id: 2, name: 'Freddo Espresso', qty: 162, price: 3.50, unitBomCost: 0.24, isCoffee: true },
-      { id: 3, name: 'Freddo Cappuccino', qty: 98, price: 3.90, unitBomCost: 0.31, isCoffee: true },
-      { id: 4, name: 'Cappuccino', qty: 42, price: 3.60, unitBomCost: 0.28, isCoffee: true },
-      { id: 5, name: 'Greek Coffee', qty: 28, price: 2.00, unitBomCost: 0.15, isCoffee: true },
-      { id: 6, name: 'Filtered Coffee', qty: 19, price: 3.50, unitBomCost: 0.22, isCoffee: true },
-      { id: 7, name: 'Croissant Butter', qty: 31, price: 2.80, unitBomCost: 0.90, isCoffee: false },
-      { id: 8, name: 'Club Sandwich', qty: 14, price: 7.50, unitBomCost: 2.65, isCoffee: false }
-    ]
-  },
-  '2026-11-16': {
-    date: '2026-11-16',
-    shift: 'Ολοήμερο Κλείσιμο',
-    cashier: 'Γιώργος Αλεξίου',
-    zPrintedCash: 610.00,
-    posCards: 880.00,
-    efoodSales: 190.00,
-    woltSales: 165.00,
-    boxSales: 0.00,
-    cashFloat: 150.00,
-    physicalDrawerCounted: 748.00,
-    drawerExpenses: [
-      { id: 201, reason: 'Καθαριστικά κουζίνας (16/11)', category: 'Αναλώσιμα', amount: 12.00, time: '09:50' }
-    ],
-    soldProducts: [
-      { id: 1, name: 'Espresso Single', qty: 105, price: 2.20, unitBomCost: 0.18, isCoffee: true },
-      { id: 2, name: 'Freddo Espresso', qty: 145, price: 3.50, unitBomCost: 0.24, isCoffee: true },
-      { id: 3, name: 'Freddo Cappuccino', qty: 88, price: 3.90, unitBomCost: 0.31, isCoffee: true },
-      { id: 4, name: 'Cappuccino', qty: 36, price: 3.60, unitBomCost: 0.28, isCoffee: true },
-      { id: 5, name: 'Greek Coffee', qty: 22, price: 2.00, unitBomCost: 0.15, isCoffee: true },
-      { id: 6, name: 'Filtered Coffee', qty: 15, price: 3.50, unitBomCost: 0.22, isCoffee: true },
-      { id: 7, name: 'Croissant Butter', qty: 26, price: 2.80, unitBomCost: 0.90, isCoffee: false },
-      { id: 8, name: 'Club Sandwich', qty: 11, price: 7.50, unitBomCost: 2.65, isCoffee: false }
-    ]
-  }
-};
+function getTodayIsoDate(): string {
+  return new Date().toISOString().split('T')[0];
+}
 
-// Βοηθητική συνάρτηση μετατροπής Ελληνικού αριθμού (π.χ. "1.090,00" ή "785,00") σε float
 function parseGreekNumber(raw: string): number {
   if (!raw) return NaN;
   const cleaned = raw.replace(/[€\s]/g, '').trim();
-  // Αν έχει και τελεία και κόμμα (π.χ. 1.725,66), η τελεία είναι χιλιάδες και το κόμμα δεκαδικά
   if (cleaned.includes('.') && cleaned.includes(',')) {
     return parseFloat(cleaned.replace(/\./g, '').replace(',', '.'));
   }
-  // Αν έχει μόνο κόμμα (π.χ. 785,00), το κόμμα είναι δεκαδικό
   if (cleaned.includes(',')) {
     return parseFloat(cleaned.replace(',', '.'));
   }
   return parseFloat(cleaned);
 }
 
-// Εξαγωγή κειμένου από αρχείο PDF μέσω pdf.js CDN (ή fallback αποκωδικοποίησης)
 async function extractTextFromPdfBuffer(arrayBuffer: ArrayBuffer): Promise<string> {
   try {
     const win = window as any;
@@ -106,7 +52,8 @@ async function extractTextFromPdfBuffer(arrayBuffer: ArrayBuffer): Promise<strin
         script.onerror = () => reject(new Error('Failed to load pdf.js'));
         document.head.appendChild(script);
       });
-      win.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      win.pdfjsLib.GlobalWorkerOptions.workerSrc =
+        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     }
 
     const pdf = await win.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
@@ -114,7 +61,6 @@ async function extractTextFromPdfBuffer(arrayBuffer: ArrayBuffer): Promise<strin
     for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
       const page = await pdf.getPage(pageNum);
       const content = await page.getTextContent();
-      // Ομαδοποίηση ανά γραμμή (Y coordinate) ώστε να διατηρηθούν οι γραμμές της απόδειξης Ζ
       const linesMap: { [y: string]: string[] } = {};
       content.items.forEach((item: any) => {
         const yKey = Math.round(item.transform[5]).toString();
@@ -131,9 +77,7 @@ async function extractTextFromPdfBuffer(arrayBuffer: ArrayBuffer): Promise<strin
     console.warn('PDF.js fallback notice:', err);
   }
 
-  // Fallback: Ανάγνωση UTF-8 από το buffer
-  const utf8Text = new TextDecoder('utf-8').decode(arrayBuffer);
-  return utf8Text;
+  return new TextDecoder('utf-8').decode(arrayBuffer);
 }
 
 export default function SalesView() {
@@ -155,19 +99,18 @@ export default function SalesView() {
     safeBoxBalance, setSafeBoxBalance,
     zArchive, setZArchive,
     handleDeductSoldProductsFromStock,
-    handleGenerateSampleZPdf,
+    employerConfig,
     notify
   } = useMetric();
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const todayStr = getTodayIsoDate();
 
-  // State Ημερομηνίας, Βάρδιας & Αποθήκης Στιγμιοτύπων ανά Ημέρα
-  const [selectedDate, setSelectedDate] = useState<string>('2026-11-18');
+  const [selectedDate, setSelectedDate] = useState<string>(todayStr);
   const [selectedShift, setSelectedShift] = useState<'Πρωινή (07:00-15:00)' | 'Απογευματινή (15:00-23:00)' | 'Ολοήμερο Κλείσιμο'>('Ολοήμερο Κλείσιμο');
-  const [cashierName, setCashierName] = useState<string>('Βησσαρίων (Διαχειριστής)');
-  const [dailySnapshots, setDailySnapshots] = useState<{ [date: string]: DaySnapshot }>(INITIAL_HISTORICAL_DAYS);
-  
-  // State Αναφοράς Σαρωμένου Αρχείου Ζ
+  const [cashierName, setCashierName] = useState<string>('');
+  const [dailySnapshots, setDailySnapshots] = useState<{ [date: string]: DaySnapshot }>({});
+
   const [lastScannedFileInfo, setLastScannedFileInfo] = useState<{
     name: string;
     itemsParsed: number;
@@ -179,11 +122,9 @@ export default function SalesView() {
     timestamp: string;
   } | null>(null);
 
-  // Modal Επικόλλησης Κειμένου Απόδειξης Ζ
   const [showPasteModal, setShowPasteModal] = useState(false);
   const [pastedReceiptText, setPastedReceiptText] = useState('');
 
-  // State Μικροεξόδων Συρταριού (CRUD)
   const [expReason, setExpReason] = useState('');
   const [expCategory, setExpCategory] = useState('Αναλώσιμα');
   const [expAmount, setExpAmount] = useState<string>('');
@@ -191,48 +132,15 @@ export default function SalesView() {
   const [editExpReason, setEditExpReason] = useState('');
   const [editExpAmount, setEditExpAmount] = useState<number>(0);
 
-  // State Καταμετρητή Χαρτονομισμάτων
   const [showDenomCalc, setShowDenomCalc] = useState(false);
   const [denoms, setDenoms] = useState<{ [key: string]: number }>({
-    '50': 6, '20': 20, '10': 15, '5': 12, '2': 10, '1': 10, '0.5': 10
+    '50': 0, '20': 0, '10': 0, '5': 0, '2': 0, '1': 0, '0.5': 0
   });
 
-  // State Επεξεργασίας Πωληθέντων Προϊόντων
   const [editingProdId, setEditingProdId] = useState<number | null>(null);
   const [editProdQty, setEditProdQty] = useState<number>(0);
   const [stockDeductedToday, setStockDeductedToday] = useState(false);
 
-  // Αρχικοποίηση Ιστορικού Πίνακα αν λείπουν οι 17/11 και 16/11
-  useEffect(() => {
-    const existingDates = new Set((zArchive || []).map((a: any) => a.date));
-    const additions: any[] = [];
-
-    Object.values(INITIAL_HISTORICAL_DAYS).forEach((snap) => {
-      if (!existingDates.has(snap.date)) {
-        const tTurnover = +(snap.zPrintedCash + snap.posCards + snap.efoodSales + snap.woltSales + snap.boxSales).toFixed(2);
-        const tExp = snap.drawerExpenses.reduce((acc, x) => acc + x.amount, 0);
-        const expDrawer = +(snap.zPrintedCash + snap.cashFloat - tExp).toFixed(2);
-        additions.push({
-          id: `Z-${snap.date.replace(/-/g, '').slice(4)}`,
-          date: snap.date,
-          shift: snap.shift,
-          cashier: snap.cashier,
-          totalTurnover: tTurnover,
-          cash: snap.zPrintedCash,
-          pos: snap.posCards,
-          delivery: +(snap.efoodSales + snap.woltSales + snap.boxSales).toFixed(2),
-          expenses: tExp,
-          variance: +(snap.physicalDrawerCounted - expDrawer).toFixed(2)
-        });
-      }
-    });
-
-    if (additions.length > 0) {
-      setZArchive([...additions, ...(zArchive || [])]);
-    }
-  }, []);
-
-  // Αποθήκευση τρέχουσας κατάστασης πριν αλλάξουμε ημερομηνία
   const saveCurrentStateToSnapshot = (dateKey: string) => {
     setDailySnapshots((prev) => ({
       ...prev,
@@ -253,7 +161,6 @@ export default function SalesView() {
     }));
   };
 
-  // Εναλλαγή Ημερομηνίας & Φόρτωση Δεδομένων Εκείνης της Ημέρας
   const handleSelectDate = (newDate: string) => {
     if (!newDate) return;
     saveCurrentStateToSnapshot(selectedDate);
@@ -274,7 +181,7 @@ export default function SalesView() {
       setSoldProducts(targetSnapshot.soldProducts);
       notify(`📅 Φορτώθηκαν τα δεδομένα της ${newDate.split('-').reverse().join('/')}!`);
     } else {
-const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
+      const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
       if (archived) {
         setZPrintedCash(Number(archived.cash || 0));
         setPosCards(Number(archived.pos || 0));
@@ -303,7 +210,6 @@ const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
     handleSelectDate(nextDateStr);
   };
 
-  // ΚΕΝΤΡΙΚΟΣ ΚΙΝΗΤΗΡΑΣ ΑΝΑΛΥΣΗΣ ΚΕΙΜΕΝΟΥ ΔΕΛΤΙΟΥ Ζ (Υποστηρίζει Απόδειξη ΑΑΔΕ PDF & CSV/TXT)
   const parseZReceiptText = (rawText: string, sourceName: string) => {
     let parsedFieldsCount = 0;
     const lines = rawText.split(/\r?\n/);
@@ -325,7 +231,6 @@ const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
     const parsedExpenses: any[] = [];
     const extractedReceiptProducts: { id: number; name: string; qty: number; price: number; unitBomCost: number; isCoffee: boolean }[] = [];
 
-    // Εκτίμηση κόστους BOM ανά κατηγορία προϊόντος όταν διαβάζεται από απόδειξη Ζ
     const estimateBomCost = (name: string, price: number): { bom: number; isCoffee: boolean } => {
       const upper = name.toUpperCase();
       if (upper.includes('ESPRESSO') || upper.includes('CAPPUCCINO') || upper.includes('COFFEE') || upper.includes('ΚΑΦΕ')) {
@@ -333,9 +238,6 @@ const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
       }
       if (upper.includes('SANDWICH') || upper.includes('BRIOCHE') || upper.includes('ΤΟΣΤ') || upper.includes('ΚΡΟΥΑΣΑΝ')) {
         return { bom: +(price * 0.34).toFixed(2), isCoffee: false };
-      }
-      if (upper.includes('ΧΥΜΟΣ') || upper.includes('ΝΕΡΟ')) {
-        return { bom: +(price * 0.25).toFixed(2), isCoffee: false };
       }
       return { bom: +(price * 0.22).toFixed(2), isCoffee: false };
     };
@@ -345,7 +247,6 @@ const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
       if (!clean || clean.startsWith('#')) return;
       const upper = clean.toUpperCase();
 
-      // 1. Ανίχνευση Ημερομηνίας Ελληνικής Απόδειξης (π.χ. "ΗΜ/ΝΙΑ: 14/11/2026" ή "DATE,2026-11-14")
       const grDateMatch = clean.match(/(\d{2})\/(\d{2})\/(\d{4})/);
       if (grDateMatch && (upper.includes('ΗΜ/ΝΙΑ') || upper.includes('ΗΜΕΡΟΜΗΝΙΑ') || upper.includes('DATE'))) {
         foundDate = `${grDateMatch[3]}-${grDateMatch[2]}-${grDateMatch[1]}`;
@@ -357,21 +258,18 @@ const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
         parsedFieldsCount++;
       }
 
-      // 2. Ανίχνευση Αρ. Δελτίου Ζ (π.χ. "ΑΡ. ΔΕΛΤΙΟΥ Ζ: 0215")
       const zNumMatch = clean.match(/ΔΕΛΤΙΟΥ\s*Ζ\s*[:\-]?\s*(\d+)/i);
       if (zNumMatch) {
         foundZNumber = zNumMatch[1];
         parsedFieldsCount++;
       }
 
-      // 3. Ανίχνευση Πλήθους Αποδείξεων (π.χ. "ΠΛΗΘΟΣ ΑΠΟΔΕΙΞΕΩΝ: 412")
       const recMatch = clean.match(/ΑΠΟΔΕΙΞΕΩΝ\s*[:\-]?\s*(\d+)/i);
       if (recMatch) {
         foundReceiptsCount = parseInt(recMatch[1], 10);
         parsedFieldsCount++;
       }
 
-      // 4. Ανίχνευση ΦΠΑ 13% & 24% (π.χ. "ΦΠΑ 13%: 224,34 €" και "ΦΠΑ 24%: 80,32 €")
       if (upper.startsWith('ΦΠΑ 13%')) {
         const m = clean.match(/[:\-]\s*([\d.,]+)/);
         if (m) { foundVat13 = parseGreekNumber(m[1]); parsedFieldsCount++; }
@@ -381,8 +279,6 @@ const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
         if (m) { foundVat24 = parseGreekNumber(m[1]); parsedFieldsCount++; }
       }
 
-      // 5. Ανίχνευση Γραμμής Προϊόντος Ελληνικής Απόδειξης Ζ:
-      // π.χ. "FREDDO ESPRESSO: 190 x 3,50 = 665,00" ή "CLUB SANDWICH: 48 x 7,50 = 360,00"
       const receiptProdMatch = clean.match(/^([A-Za-zΑ-Ωα-ωΆ-Ώά-ώ0-9\s\-./]+?)\s*:\s*(\d+)\s*[xXχΧ*]\s*([\d.,]+)\s*=\s*([\d.,]+)/);
       if (receiptProdMatch) {
         const rawProdName = receiptProdMatch[1].trim();
@@ -403,7 +299,6 @@ const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
         }
       }
 
-      // 6. Ανίχνευση Τρόπων Πληρωμής Απόδειξης Ζ (π.χ. "ΜΕΤΡΗΤΑ Ζ: 785,00 €", "ΚΑΡΤΕΣ POS: 1.090,00 €", "EFOOD: 260,00 €", "WOLT: 230,00 €")
       const colonParts = clean.split(':');
       if (colonParts.length >= 2) {
         const leftKey = colonParts[0].trim().toUpperCase();
@@ -438,7 +333,6 @@ const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
         }
       }
 
-      // 7. Υποστήριξη CSV Μορφής (KEY,VALUE)
       const csvParts = clean.split(/[;,|\t]/).map((s) => s.trim());
       if (csvParts.length >= 2) {
         const key = csvParts[0].toUpperCase();
@@ -462,7 +356,7 @@ const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
           const reason = csvParts[1] || 'Έξοδο Αρχείου Ζ';
           const category = csvParts[2] || 'Αναλώσιμα';
           const amount = parseGreekNumber(csvParts[3] || '0');
-          const time = csvParts[4] || '12:00';
+          const time = csvParts[4] || '';
           if (!isNaN(amount) && amount > 0) {
             parsedExpenses.push({ id: Date.now() + idx, reason, category, amount, time });
             parsedFieldsCount++;
@@ -470,15 +364,15 @@ const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
         } else if (key === 'PRODUCT' || key === 'ΠΡΟΪΟΝ') {
           const prodName = csvParts[1] || '';
           const qty = parseInt(csvParts[2] || '0', 10);
-          const price = parseGreekNumber(csvParts[3] || '3.50');
-          const bom = parseGreekNumber(csvParts[4] || '0.25');
+          const price = parseGreekNumber(csvParts[3] || '0');
+          const bom = parseGreekNumber(csvParts[4] || '0');
           if (prodName && !isNaN(qty)) {
             extractedReceiptProducts.push({
               id: Date.now() + idx,
               name: prodName,
               qty,
-              price: !isNaN(price) ? price : 3.50,
-              unitBomCost: !isNaN(bom) ? bom : 0.25,
+              price: !isNaN(price) ? price : 0,
+              unitBomCost: !isNaN(bom) ? bom : 0,
               isCoffee: prodName.toUpperCase().includes('ESPRESSO') || prodName.toUpperCase().includes('CAPPUCCINO')
             });
             parsedFieldsCount++;
@@ -487,14 +381,13 @@ const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
       }
     });
 
-    // Ενημέρωση όλων των States με τα αληθινά δεδομένα του αρχείου
     if (foundDate) setSelectedDate(foundDate);
     if (foundCash !== null) setZPrintedCash(foundCash);
     if (foundPos !== null) setPosCards(foundPos);
     if (foundEfood !== null) setEfoodSales(foundEfood);
     if (foundWolt !== null) setWoltSales(foundWolt);
     if (foundBox !== null) setBoxSales(foundBox);
-    else if (foundCash !== null || foundPos !== null) setBoxSales(0); // Μηδενισμός Box αν δεν υπάρχει στην απόδειξη
+    else if (foundCash !== null || foundPos !== null) setBoxSales(0);
 
     if (foundFloat !== null) setCashFloat(foundFloat);
     if (parsedExpenses.length > 0) setDrawerExpenses(parsedExpenses);
@@ -514,7 +407,6 @@ const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
       setPhysicalDrawerCounted(+(activeCash + activeFloat - activeExp).toFixed(2));
     }
 
-    // Αποθήκευση και στο snapshot της ημερομηνίας του PDF (π.χ. 14/11/2026)
     const targetDateKey = foundDate || selectedDate;
     setDailySnapshots((prev) => ({
       ...prev,
@@ -552,7 +444,6 @@ const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
     }
   };
 
-  // Χειριστής Ανεβάσματος Αρχείου (.pdf, .csv, .txt, .json)
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -575,38 +466,22 @@ const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
     e.target.value = '';
   };
 
-  // Λήψη Δοκιμαστικού Αρχείου Ζ στην ακριβή μορφή της Απόδειξης ΑΑΔΕ (όπως το document.pdf)
   const handleDownloadSampleZFile = () => {
+    const storeTitle = employerConfig?.storeName || 'ΕΠΙΧΕΙΡΗΣΗ';
     const receiptText = [
-      'BLYSSCAFE ΕΣΤΙΑΣΗ',
-      'ΑΦΜ: 099887766 - ΔΟΥ: ΚΑΛΛΙΘΕΑΣ',
-      'ΗΜ/ΝΙΑ: 14/11/2026 - ΩΡΑ: 23:45',
+      storeTitle,
+      `ΑΦΜ: ${employerConfig?.afm || '—'} - ΔΟΥ: ${employerConfig?.doy || '—'}`,
+      `ΗΜ/ΝΙΑ: ${selectedDate.split('-').reverse().join('/')}`,
       '-----------------------------------------',
       'ΔΕΛΤΙΟ ΗΜΕΡΗΣΙΑΣ ΚΙΝΗΣΗΣ (Ζ)',
-      'ΑΡ. ΔΕΛΤΙΟΥ Ζ: 0215',
+      'ΑΡ. ΔΕΛΤΙΟΥ Ζ: 0001',
       '-----------------------------------------',
-      'ΑΝΑΛΥΣΗ ΠΩΛΗΣΕΩΝ ΑΝΑ ΕΙΔΟΣ:',
-      'FREDDO ESPRESSO: 190 x 3,50 = 665,00',
-      'CAPPUCCINO DOUBLE: 130 x 3,80 = 494,00',
-      'FREDDO CAPPUCCINO: 105 x 3,80 = 399,00',
-      'CLUB SANDWICH: 48 x 7,50 = 360,00',
-      'BRIOCHE ΓΑΛΟΠΟΥΛΑ: 60 x 3,20 = 192,00',
-      'ΦΥΣΙΚΟΣ ΧΥΜΟΣ: 40 x 4,50 = 180,00',
-      'ΝΕΡΟ 500ML: 150 x 0,50 = 75,00',
+      'ΜΕΤΡΗΤΑ Ζ: 0,00 €',
+      'ΚΑΡΤΕΣ POS: 0,00 €',
+      'EFOOD: 0,00 €',
+      'WOLT: 0,00 €',
       '-----------------------------------------',
-      'ΠΛΗΘΟΣ ΑΠΟΔΕΙΞΕΩΝ: 412',
-      'ΚΑΘΑΡΗ ΑΞΙΑ ΦΠΑ 13%: 1.725,66 €',
-      'ΦΠΑ 13%: 224,34 €',
-      'ΚΑΘΑΡΗ ΑΞΙΑ ΦΠΑ 24%: 334,68 €',
-      'ΦΠΑ 24%: 80,32 €',
-      '-----------------------------------------',
-      'ΜΕΤΡΗΤΑ Ζ: 785,00 €',
-      'ΚΑΡΤΕΣ POS: 1.090,00 €',
-      'EFOOD: 260,00 €',
-      'WOLT: 230,00 €',
-      '-----------------------------------------',
-      'ΣΥΝΟΛΟ ΗΜΕΡΑΣ Ζ: 2.365,00 €',
-      'ΦΗΜΑΣ: 9988776600112233',
+      'ΣΥΝΟΛΟ ΗΜΕΡΑΣ Ζ: 0,00 €',
       'ΝΟΜΙΜΗ ΑΠΟΔΕΙΞΗ ΑΑΔΕ'
     ].join('\n');
 
@@ -614,26 +489,23 @@ const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `Deltio_Z_0215_blysscafe.txt`;
+    a.download = `Protypo_Deltio_Z_${selectedDate}.txt`;
     a.click();
     URL.revokeObjectURL(url);
-    notify('📥 Κατέβηκε το πρότυπο Δελτίο Ζ (Deltio_Z_0215_blysscafe.txt)!');
+    notify('📥 Κατέβηκε το πρότυπο Δελτίο Ζ (.txt)!');
   };
 
-  // Υπολογισμός αναμενόμενων μετρητών στο συρτάρι & διαφοράς (Variance)
   const expectedCashInDrawer = +(zPrintedCash + cashFloat - totalDrawerExpenses).toFixed(2);
   const cashVariance = +(physicalDrawerCounted - expectedCashInDrawer).toFixed(2);
 
-  // Εφαρμογή Καταμετρητή Χαρτονομισμάτων
   const denomTotal = Object.entries(denoms).reduce((acc, [val, count]) => acc + (parseFloat(val) * (count || 0)), 0);
-  
+
   const handleApplyDenominations = () => {
     setPhysicalDrawerCounted(+denomTotal.toFixed(2));
     setShowDenomCalc(false);
     notify(`✔ Η φυσική καταμέτρηση ενημερώθηκε στα ${denomTotal.toFixed(2)} €`);
   };
 
-  // CRUD Μικροεξόδων Ταμείου
   const handleAddExpense = (e: React.FormEvent) => {
     e.preventDefault();
     const numAmount = parseFloat(expAmount);
@@ -661,17 +533,16 @@ const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
   };
 
   const handleSaveEditExp = (id: number) => {
-    setDrawerExpenses(drawerExpenses.map(x => x.id === id ? { ...x, reason: editExpReason, amount: +Number(editExpAmount).toFixed(2) } : x));
+    setDrawerExpenses(drawerExpenses.map((x) => (x.id === id ? { ...x, reason: editExpReason, amount: +Number(editExpAmount).toFixed(2) } : x)));
     setEditingExpId(null);
     notify('✔ Το έξοδο ταμείου ενημερώθηκε.');
   };
 
   const handleDeleteExpense = (id: number) => {
-    setDrawerExpenses(drawerExpenses.filter(x => x.id !== id));
+    setDrawerExpenses(drawerExpenses.filter((x) => x.id !== id));
     notify('🗑️ Το έξοδο αφαιρέθηκε από το συρτάρι.');
   };
 
-  // Safe Drop στο Χρηματοκιβώτιο
   const handleSafeDrop = () => {
     if (netCashInDrawerAfterFloat <= 0) {
       notify('⚠️ Δεν υπάρχουν διαθέσιμα καθαρά μετρητά πέραν του Float για μεταφορά.');
@@ -683,9 +554,8 @@ const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
     notify(`🔒 Safe Drop: ${amountToDrop.toFixed(2)} € μεταφέρθηκαν στο Χρηματοκιβώτιο!`);
   };
 
-  // Επεξεργασία Πωληθέντων Προϊόντων
   const handleSaveProdQty = (id: number) => {
-    setSoldProducts(soldProducts.map(p => p.id === id ? { ...p, qty: Math.max(0, editProdQty) } : p));
+    setSoldProducts(soldProducts.map((p) => (p.id === id ? { ...p, qty: Math.max(0, editProdQty) } : p)));
     setEditingProdId(null);
     notify('✔ Η ποσότητα πωλήσεων ενημερώθηκε.');
   };
@@ -695,13 +565,16 @@ const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
     setStockDeductedToday(true);
   };
 
-  // Οριστικοποίηση / Ενημέρωση & Αποθήκευση στο Ιστορικό Ζ
   const handleFinalizeZ = () => {
     saveCurrentStateToSnapshot(selectedDate);
 
     const existingIdx = (zArchive || []).findIndex((a: any) => a.date === selectedDate);
     const updatedEntry: any = {
-      id: lastScannedFileInfo?.zNumber ? `Z-${lastScannedFileInfo.zNumber}` : (existingIdx > -1 ? zArchive[existingIdx].id : `Z-${selectedDate.replace(/-/g, '').slice(4)}`),
+      id: lastScannedFileInfo?.zNumber
+        ? `Z-${lastScannedFileInfo.zNumber}`
+        : existingIdx > -1
+          ? zArchive[existingIdx].id
+          : `Z-${selectedDate.replace(/-/g, '').slice(4)}`,
       date: selectedDate,
       shift: selectedShift,
       cashier: cashierName,
@@ -737,8 +610,7 @@ const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
 
   return (
     <div className="space-y-6 text-slate-100">
-      
-      {/* Κρυφό File Input που δέχεται PDF, CSV, TXT, JSON */}
+
       <input
         ref={fileInputRef}
         type="file"
@@ -756,21 +628,18 @@ const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
               <h2 className="text-xl font-extrabold text-white">
                 Ταμείο & Κλείσιμο Ζ (Daily Z & Cash Control)
               </h2>
-              <span className={`px-2.5 py-0.5 rounded-lg text-[11px] font-extrabold border ${
-                selectedDate === '2026-11-18'
-                  ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
-                  : 'bg-amber-500/15 text-amber-300 border-amber-500/40'
-              }`}>
-                {selectedDate === '2026-11-18' ? 'Σημερινή Βάρδια (18/11)' : `Ημερομηνία Ζ: ${selectedDate.split('-').reverse().join('/')}`}
+              <span className="px-2.5 py-0.5 rounded-lg text-[11px] font-extrabold border bg-emerald-500/10 text-emerald-400 border-emerald-500/30">
+                Ημερομηνία Ζ: {selectedDate.split('-').reverse().join('/')}
               </span>
             </div>
             <p className="text-xs text-slate-400 mt-1">
-              Ανεβάστε απευθείας το PDF του Δελτίου Ζ (π.χ. document.pdf) ή CSV/TXT για αυτόματη εξαγωγή προϊόντων, ΦΠΑ και τρόπων πληρωμής.
+              Ανεβάστε αρχείο Δελτίου Ζ (PDF, CSV, TXT) ή καταχωρήστε τα στοιχεία της βάρδιας από το 0.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <button
+              type="button"
               onClick={handleDownloadSampleZFile}
               className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs flex items-center gap-1.5 transition"
             >
@@ -779,6 +648,7 @@ const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
             </button>
 
             <button
+              type="button"
               onClick={() => setShowPasteModal(true)}
               className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-purple-300 border border-purple-500/30 font-bold text-xs flex items-center gap-1.5 transition"
             >
@@ -787,6 +657,7 @@ const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
             </button>
 
             <button
+              type="button"
               onClick={() => fileInputRef.current?.click()}
               className="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-extrabold text-xs flex items-center gap-1.5 shadow-lg shadow-purple-600/20 transition"
             >
@@ -795,6 +666,7 @@ const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
             </button>
 
             <button
+              type="button"
               onClick={handleFinalizeZ}
               className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 shadow-lg shadow-emerald-500/10 transition"
             >
@@ -804,7 +676,6 @@ const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
           </div>
         </div>
 
-        {/* Αναλυτικό Banner Επιβεβαίωσης Σάρωσης PDF / Αρχείου */}
         {lastScannedFileInfo && (
           <div className="p-4 rounded-xl bg-purple-500/10 border border-purple-500/30 flex flex-wrap items-center justify-between gap-3 text-xs">
             <div className="flex flex-wrap items-center gap-3">
@@ -834,6 +705,7 @@ const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
               )}
             </div>
             <button
+              type="button"
               onClick={() => setLastScannedFileInfo(null)}
               className="text-slate-400 hover:text-white text-[11px]"
             >
@@ -877,41 +749,17 @@ const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
               </button>
             </div>
 
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => handleSelectDate('2026-11-16')}
-                className={`px-2 py-1 rounded-md text-[11px] font-bold transition ${
-                  selectedDate === '2026-11-16'
-                    ? 'bg-emerald-500 text-slate-950'
-                    : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
-                }`}
-              >
-                16/11
-              </button>
-              <button
-                type="button"
-                onClick={() => handleSelectDate('2026-11-17')}
-                className={`px-2 py-1 rounded-md text-[11px] font-bold transition ${
-                  selectedDate === '2026-11-17'
-                    ? 'bg-emerald-500 text-slate-950'
-                    : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
-                }`}
-              >
-                Χθες (17/11)
-              </button>
-              <button
-                type="button"
-                onClick={() => handleSelectDate('2026-11-18')}
-                className={`px-2 py-1 rounded-md text-[11px] font-bold transition ${
-                  selectedDate === '2026-11-18'
-                    ? 'bg-emerald-500 text-slate-950'
-                    : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
-                }`}
-              >
-                Σήμερα (18/11)
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => handleSelectDate(todayStr)}
+              className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition ${
+                selectedDate === todayStr
+                  ? 'bg-emerald-500 text-slate-950'
+                  : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
+              }`}
+            >
+              Σήμερα
+            </button>
           </div>
 
           <div className="md:col-span-3 flex items-center gap-2 bg-slate-950 px-3.5 py-2.5 rounded-xl border border-slate-800">
@@ -935,6 +783,7 @@ const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
               type="text"
               value={cashierName}
               onChange={(e) => setCashierName(e.target.value)}
+              placeholder="Όνομα υπευθύνου"
               className="bg-transparent text-white font-bold text-right ml-auto focus:outline-none w-40"
             />
           </div>
@@ -948,7 +797,7 @@ const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
             <span className="text-[10px] text-slate-500 block">
               {lastScannedFileInfo?.vat13 !== undefined
                 ? `ΦΠΑ 13%: ${lastScannedFileInfo.vat13.toFixed(2)} € • ΦΠΑ 24%: ${(lastScannedFileInfo.vat24 || 0).toFixed(2)} €`
-                : `Καθαρά προ ΦΠΑ: ${(totalTurnover / 1.24).toFixed(2)} € • ΦΠΑ: {(totalTurnover - totalTurnover / 1.24).toFixed(2)} €`}
+                : `Καθαρά προ ΦΠΑ: ${(totalTurnover / 1.24).toFixed(2)} € • ΦΠΑ: ${(totalTurnover - totalTurnover / 1.24).toFixed(2)} €`}
             </span>
           </div>
 
@@ -980,8 +829,7 @@ const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
 
       {/* Main Two-Column Grid: Z Inputs & Cash Drawer Control */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        
-        {/* Left Column: Z Inputs & Platform Commissions Breakdown */}
+
         <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-5">
           <div className="flex items-center justify-between border-b border-slate-800 pb-3">
             <h3 className="text-sm font-extrabold text-white flex items-center gap-2">
@@ -1029,7 +877,7 @@ const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
             <div className="flex justify-between items-center p-2.5 rounded-xl bg-slate-950 border border-slate-800/80">
               <div>
                 <span className="text-white font-bold block">E-food Sales (Gross)</span>
-                <span className="text-[10px] text-slate-500">Προμήθεια 14%: -{platformCommissions.efoodCommission.toFixed(2)} €</span>
+                <span className="text-[10px] text-slate-500">Προμήθεια: -{platformCommissions.efoodCommission.toFixed(2)} €</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <input
@@ -1046,7 +894,7 @@ const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
             <div className="flex justify-between items-center p-2.5 rounded-xl bg-slate-950 border border-slate-800/80">
               <div>
                 <span className="text-white font-bold block">Wolt Sales (Gross)</span>
-                <span className="text-[10px] text-slate-500">Προμήθεια 15%: -{platformCommissions.woltCommission.toFixed(2)} €</span>
+                <span className="text-[10px] text-slate-500">Προμήθεια: -{platformCommissions.woltCommission.toFixed(2)} €</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <input
@@ -1079,7 +927,6 @@ const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
           </div>
         </div>
 
-        {/* Right Column: Physical Drawer Counting, Denomination Calc & Safe Drop */}
         <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-5">
           <div className="flex items-center justify-between border-b border-slate-800 pb-3">
             <h3 className="text-sm font-extrabold text-white flex items-center gap-2">
@@ -1087,6 +934,7 @@ const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
               <span>2. Καταμέτρηση Φυσικού Ταμείου (Cash Drawer)</span>
             </h3>
             <button
+              type="button"
               onClick={() => setShowDenomCalc(!showDenomCalc)}
               className="px-2.5 py-1 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 border border-blue-500/30 text-xs font-bold flex items-center gap-1 transition"
             >
@@ -1109,13 +957,14 @@ const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
                       type="number"
                       min="0"
                       value={denoms[val] || 0}
-                      onChange={(e) => setDenoms({ ...denoms, [val]: parseInt(e.target.value) || 0 })}
+                      onChange={(e) => setDenoms({ ...denoms, [val]: parseInt(e.target.value, 10) || 0 })}
                       className="w-12 bg-slate-950 border border-slate-700 rounded px-1.5 py-0.5 text-right font-mono text-white"
                     />
                   </div>
                 ))}
               </div>
               <button
+                type="button"
                 onClick={handleApplyDenominations}
                 className="w-full py-2 rounded-lg bg-blue-500 hover:bg-blue-400 text-slate-950 font-extrabold text-xs transition"
               >
@@ -1158,9 +1007,9 @@ const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
             </div>
 
             <div className={`p-4 rounded-xl border flex items-center justify-between ${
-              cashVariance === 0 
-                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400' 
-                : cashVariance > 0 
+              cashVariance === 0
+                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
+                : cashVariance > 0
                   ? 'bg-blue-500/10 border-blue-500/30 text-blue-400'
                   : 'bg-red-500/10 border-red-500/30 text-red-400'
             }`}>
@@ -1179,6 +1028,7 @@ const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
 
             <div className="pt-2">
               <button
+                type="button"
                 onClick={handleSafeDrop}
                 className="w-full py-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 font-extrabold text-xs flex items-center justify-center gap-2 transition"
               >
@@ -1192,13 +1042,12 @@ const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
 
       {/* Second Grid: Drawer Petty Expenses (CRUD) & Sold Products BOM Sync */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        
-        {/* Drawer Expenses CRUD */}
+
         <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
           <div className="flex items-center justify-between border-b border-slate-800 pb-3">
             <div>
               <h3 className="text-sm font-extrabold text-white">3. Μικροέξοδα Συρταριού ({selectedDate.split('-').reverse().join('/')})</h3>
-              <p className="text-[11px] text-slate-400">Πληρωμές μετρητών από το συρτάρι (πάγος, ψιλά, αναλώσιμα)</p>
+              <p className="text-[11px] text-slate-400">Πληρωμές μετρητών από το συρτάρι</p>
             </div>
             <span className="text-xs font-mono font-bold text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-lg border border-amber-500/30">
               Σύνολο: {totalDrawerExpenses.toFixed(2)} €
@@ -1208,7 +1057,7 @@ const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
           <form onSubmit={handleAddExpense} className="grid grid-cols-1 sm:grid-cols-12 gap-2 text-xs">
             <input
               type="text"
-              placeholder="Αιτιολογία (π.χ. Πάγος 3 σακούλες)"
+              placeholder="Αιτιολογία εξόδου"
               value={expReason}
               onChange={(e) => setExpReason(e.target.value)}
               className="sm:col-span-5 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
@@ -1292,12 +1141,14 @@ const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
                         {editingExpId === exp.id ? (
                           <>
                             <button
+                              type="button"
                               onClick={() => handleSaveEditExp(exp.id)}
                               className="p-1.5 rounded bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30"
                             >
                               <Check className="h-3.5 w-3.5" />
                             </button>
                             <button
+                              type="button"
                               onClick={() => setEditingExpId(null)}
                               className="p-1.5 rounded bg-slate-800 text-slate-400"
                             >
@@ -1307,12 +1158,14 @@ const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
                         ) : (
                           <>
                             <button
+                              type="button"
                               onClick={() => handleStartEditExp(exp)}
                               className="p-1.5 rounded bg-slate-800 text-slate-300 hover:text-white"
                             >
                               <Edit3 className="h-3.5 w-3.5" />
                             </button>
                             <button
+                              type="button"
                               onClick={() => handleDeleteExpense(exp.id)}
                               className="p-1.5 rounded bg-red-500/10 text-red-400 hover:bg-red-500/20"
                             >
@@ -1329,7 +1182,6 @@ const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
           </div>
         </div>
 
-        {/* Sold Products POS Mix & Stock Deduction */}
         <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
             <div>
@@ -1339,6 +1191,7 @@ const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
               </p>
             </div>
             <button
+              type="button"
               onClick={handleTriggerBomDeduction}
               className={`px-3 py-1.5 rounded-xl font-extrabold text-xs flex items-center gap-1.5 transition ${
                 stockDeductedToday
@@ -1364,43 +1217,53 @@ const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60">
-                {soldProducts.map((p) => (
-                  <tr key={p.id} className="hover:bg-slate-900/40">
-                    <td className="p-2.5 font-bold text-white">{p.name}</td>
-                    <td className="p-2.5 font-mono text-right text-emerald-400 font-bold">
-                      {editingProdId === p.id ? (
-                        <input
-                          type="number"
-                          value={editProdQty}
-                          onChange={(e) => setEditProdQty(parseInt(e.target.value) || 0)}
-                          className="w-16 px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-right text-white"
-                        />
-                      ) : (
-                        p.qty
-                      )}
-                    </td>
-                    <td className="p-2.5 font-mono text-right text-slate-300">{p.price.toFixed(2)} €</td>
-                    <td className="p-2.5 font-mono text-right text-white font-bold">{(p.qty * p.price).toFixed(2)} €</td>
-                    <td className="p-2.5 font-mono text-right text-amber-400">{(p.qty * p.unitBomCost).toFixed(2)} €</td>
-                    <td className="p-2.5 text-right">
-                      {editingProdId === p.id ? (
-                        <button
-                          onClick={() => handleSaveProdQty(p.id)}
-                          className="p-1 rounded bg-emerald-500/20 text-emerald-400"
-                        >
-                          <Check className="h-3.5 w-3.5" />
-                        </button>
-                      ) : (
-                        <button
-                          onClick={() => { setEditingProdId(p.id); setEditProdQty(p.qty); }}
-                          className="p-1 rounded bg-slate-800 text-slate-300 hover:text-white"
-                        >
-                          <Edit3 className="h-3.5 w-3.5" />
-                        </button>
-                      )}
+                {soldProducts.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="p-4 text-center text-slate-500">
+                      Δεν υπάρχουν καταχωρημένα πωληθέντα είδη.
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  soldProducts.map((p) => (
+                    <tr key={p.id} className="hover:bg-slate-900/40">
+                      <td className="p-2.5 font-bold text-white">{p.name}</td>
+                      <td className="p-2.5 font-mono text-right text-emerald-400 font-bold">
+                        {editingProdId === p.id ? (
+                          <input
+                            type="number"
+                            value={editProdQty}
+                            onChange={(e) => setEditProdQty(parseInt(e.target.value, 10) || 0)}
+                            className="w-16 px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-right text-white"
+                          />
+                        ) : (
+                          p.qty
+                        )}
+                      </td>
+                      <td className="p-2.5 font-mono text-right text-slate-300">{p.price.toFixed(2)} €</td>
+                      <td className="p-2.5 font-mono text-right text-white font-bold">{(p.qty * p.price).toFixed(2)} €</td>
+                      <td className="p-2.5 font-mono text-right text-amber-400">{(p.qty * p.unitBomCost).toFixed(2)} €</td>
+                      <td className="p-2.5 text-right">
+                        {editingProdId === p.id ? (
+                          <button
+                            type="button"
+                            onClick={() => handleSaveProdQty(p.id)}
+                            className="p-1 rounded bg-emerald-500/20 text-emerald-400"
+                          >
+                            <Check className="h-3.5 w-3.5" />
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => { setEditingProdId(p.id); setEditProdQty(p.qty); }}
+                            className="p-1 rounded bg-slate-800 text-slate-300 hover:text-white"
+                          >
+                            <Edit3 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -1437,39 +1300,49 @@ const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60">
-              {(zArchive || []).map((entry: any) => {
-                const isCurrentSelected = entry.date === selectedDate;
-                return (
-                  <tr key={entry.id} className={`transition ${isCurrentSelected ? 'bg-emerald-500/10' : 'hover:bg-slate-900/40'}`}>
-                    <td className="p-3 font-mono font-bold text-emerald-400">{entry.id}</td>
-                    <td className="p-3 font-mono font-bold text-white">{entry.date}</td>
-                    <td className="p-3 text-slate-400">{entry.shift || 'Ολοήμερο'} ({entry.cashier || 'Διαχειριστής'})</td>
-                    <td className="p-3 font-mono font-bold text-white text-right">{Number(entry.totalTurnover || entry.turnover || 0).toFixed(2)} €</td>
-                    <td className="p-3 font-mono text-slate-300 text-right">{Number(entry.cash || 0).toFixed(2)} €</td>
-                    <td className="p-3 font-mono text-slate-300 text-right">{Number(entry.pos || 0).toFixed(2)} €</td>
-                    <td className="p-3 font-mono text-amber-400 text-right">{Number(entry.expenses || 0).toFixed(2)} €</td>
-                    <td className="p-3 text-right space-x-2">
-                      <button
-                        onClick={() => handleSelectDate(entry.date)}
-                        className={`px-2.5 py-1 rounded-lg font-bold text-[11px] inline-flex items-center gap-1 transition ${
-                          isCurrentSelected
-                            ? 'bg-emerald-500 text-slate-950'
-                            : 'bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700'
-                        }`}
-                      >
-                        <FolderOpen className="h-3.5 w-3.5" />
-                        <span>{isCurrentSelected ? 'Σε Προβολή' : 'Φόρτωση / Επεξεργασία'}</span>
-                      </button>
-                      <button
-                        onClick={() => handleDeleteArchiveZ(entry.id)}
-                        className="p-1.5 rounded bg-red-500/10 text-red-400 hover:bg-red-500/20 transition inline-flex items-center"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
+              {(zArchive || []).length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="p-6 text-center text-slate-500">
+                    Δεν υπάρχουν οριστικοποιημένα δελτία Ζ ακόμα.
+                  </td>
+                </tr>
+              ) : (
+                (zArchive || []).map((entry: any) => {
+                  const isCurrentSelected = entry.date === selectedDate;
+                  return (
+                    <tr key={entry.id} className={`transition ${isCurrentSelected ? 'bg-emerald-500/10' : 'hover:bg-slate-900/40'}`}>
+                      <td className="p-3 font-mono font-bold text-emerald-400">{entry.id}</td>
+                      <td className="p-3 font-mono font-bold text-white">{entry.date}</td>
+                      <td className="p-3 text-slate-400">{entry.shift || 'Ολοήμερο'} ({entry.cashier || '—'})</td>
+                      <td className="p-3 font-mono font-bold text-white text-right">{Number(entry.totalTurnover || entry.turnover || 0).toFixed(2)} €</td>
+                      <td className="p-3 font-mono text-slate-300 text-right">{Number(entry.cash || 0).toFixed(2)} €</td>
+                      <td className="p-3 font-mono text-slate-300 text-right">{Number(entry.pos || 0).toFixed(2)} €</td>
+                      <td className="p-3 font-mono text-amber-400 text-right">{Number(entry.expenses || 0).toFixed(2)} €</td>
+                      <td className="p-3 text-right space-x-2">
+                        <button
+                          type="button"
+                          onClick={() => handleSelectDate(entry.date)}
+                          className={`px-2.5 py-1 rounded-lg font-bold text-[11px] inline-flex items-center gap-1 transition ${
+                            isCurrentSelected
+                              ? 'bg-emerald-500 text-slate-950'
+                              : 'bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700'
+                          }`}
+                        >
+                          <FolderOpen className="h-3.5 w-3.5" />
+                          <span>{isCurrentSelected ? 'Σε Προβολή' : 'Φόρτωση / Επεξεργασία'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteArchiveZ(entry.id)}
+                          className="p-1.5 rounded bg-red-500/10 text-red-400 hover:bg-red-500/20 transition inline-flex items-center"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </table>
         </div>
@@ -1484,7 +1357,7 @@ const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
                 <FileText className="h-5 w-5 text-purple-400" />
                 <span>Επικόλληση Κειμένου Απόδειξης Δελτίου Ζ</span>
               </h3>
-              <button onClick={() => setShowPasteModal(false)} className="text-slate-400 hover:text-white">
+              <button type="button" onClick={() => setShowPasteModal(false)} className="text-slate-400 hover:text-white">
                 <X className="h-5 w-5" />
               </button>
             </div>
@@ -1495,17 +1368,19 @@ const archived: any = (zArchive || []).find((a: any) => a.date === newDate);
               rows={10}
               value={pastedReceiptText}
               onChange={(e) => setPastedReceiptText(e.target.value)}
-              placeholder={'FREDDO ESPRESSO: 190 x 3,50 = 665,00\nΜΕΤΡΗΤΑ Ζ: 785,00 €\nΚΑΡΤΕΣ POS: 1.090,00 €...'}
+              placeholder={'ΜΕΤΡΗΤΑ Ζ: 0,00 €\nΚΑΡΤΕΣ POS: 0,00 €...'}
               className="w-full p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono text-white focus:border-purple-500 focus:outline-none"
             />
             <div className="flex justify-end gap-2 pt-2">
               <button
+                type="button"
                 onClick={() => setShowPasteModal(false)}
                 className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold"
               >
                 Ακύρωση
               </button>
               <button
+                type="button"
                 onClick={() => {
                   parseZReceiptText(pastedReceiptText, 'Επικολλημένο Δελτίο Ζ');
                   setShowPasteModal(false);

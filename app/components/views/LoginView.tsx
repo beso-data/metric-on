@@ -19,7 +19,18 @@ export default function LoginView() {
 
   const [mode, setMode] = useState<'login' | 'register' | 'forgot'>('login');
   const [role, setRole] = useState<'owner' | 'staff'>('owner');
+
+  // Στοιχεία νέας εγγραφής επιχείρησης & πρώτου καταστήματος
   const [storeName, setStoreName] = useState('');
+  const [legalTitle, setLegalTitle] = useState('');
+  const [afm, setAfm] = useState('');
+  const [doy, setDoy] = useState('');
+  const [addressStreet, setAddressStreet] = useState('');
+  const [branchName, setBranchName] = useState('');
+  const [branchArea, setBranchArea] = useState('');
+  const [senderViberPhone, setSenderViberPhone] = useState('');
+  const [primaryBankIban, setPrimaryBankIban] = useState('');
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -31,6 +42,14 @@ export default function LoginView() {
     setPassword('');
     if (nextMode === 'register') {
       setStoreName('');
+      setLegalTitle('');
+      setAfm('');
+      setDoy('');
+      setAddressStreet('');
+      setBranchName('');
+      setBranchArea('');
+      setSenderViberPhone('');
+      setPrimaryBankIban('');
     }
   };
 
@@ -79,13 +98,21 @@ export default function LoginView() {
 
     if (mode === 'register') {
       if (!storeName.trim() || !email.trim() || password.length < 6) {
-        notify('⚠️ Συμπληρώστε όνομα καταστήματος, email και κωδικό (τουλάχιστον 6 χαρακτήρες).');
+        notify('⚠️ Συμπληρώστε όνομα επιχείρησης, email και κωδικό (τουλάχιστον 6 χαρακτήρες).');
         return;
       }
       setIsSubmitting(true);
       try {
         const { error } = await signUpWithEmail(email.trim(), password, {
           storeName: storeName.trim(),
+          legalTitle: legalTitle.trim(),
+          afm: afm.trim(),
+          doy: doy.trim(),
+          addressStreet: addressStreet.trim(),
+          branchName: branchName.trim() || storeName.trim(),
+          branchArea: branchArea.trim() || addressStreet.trim(),
+          senderViberPhone: senderViberPhone.trim(),
+          primaryBankIban: primaryBankIban.trim(),
           ownerEmail: email.trim(),
         });
         if (error) {
@@ -116,7 +143,6 @@ export default function LoginView() {
   return (
     <div className="min-h-screen w-full max-w-full overflow-x-clip bg-slate-950 text-slate-100 flex items-center justify-center p-4 sm:p-6 lg:p-10 relative">
 
-      {/* Διακριτικός ατμοσφαιρικός φωτισμός φόντου */}
       <div className="pointer-events-none absolute -top-32 -left-32 h-96 w-96 rounded-full bg-emerald-500/10 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-32 -right-32 h-96 w-96 rounded-full bg-blue-500/10 blur-3xl" />
 
@@ -125,7 +151,6 @@ export default function LoginView() {
         {/* Αριστερή Στήλη: Εταιρική Παρουσίαση */}
         <div className="lg:col-span-6 p-7 sm:p-9 rounded-3xl bg-slate-900/90 border border-slate-800 flex flex-col justify-between space-y-8 shadow-2xl min-w-0">
           <div className="space-y-6">
-            {/* Brand Badge */}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="h-12 w-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-400 shadow-lg shadow-emerald-500/10 shrink-0">
@@ -144,7 +169,6 @@ export default function LoginView() {
               </span>
             </div>
 
-            {/* Hero Headline */}
             <div className="space-y-3 pt-2">
               <h1 className="text-2xl sm:text-3xl font-black text-white leading-tight">
                 Πλήρης έλεγχος ταμείου, κοστολόγησης & λειτουργίας καταστήματος σε ένα σημείο.
@@ -154,7 +178,6 @@ export default function LoginView() {
               </p>
             </div>
 
-            {/* Core Pillars List */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-1">
               <div className="p-3.5 rounded-2xl bg-slate-950/90 border border-slate-800/90 space-y-1">
                 <div className="flex items-center gap-2 text-emerald-400 font-extrabold">
@@ -198,7 +221,6 @@ export default function LoginView() {
             </div>
           </div>
 
-          {/* Footer Status Strip */}
           <div className="pt-4 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
             <span className="inline-flex items-center gap-1.5 text-emerald-400 font-bold">
               <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
@@ -212,7 +234,6 @@ export default function LoginView() {
         <div className="lg:col-span-6 p-7 sm:p-9 rounded-3xl bg-slate-900 border border-slate-800 flex flex-col justify-center shadow-2xl min-w-0">
           <div className="w-full max-w-md mx-auto space-y-5">
 
-            {/* Header της Κάρτας */}
             <div className="text-center space-y-1.5">
               <div className="inline-flex h-11 w-11 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 items-center justify-center text-emerald-400 mx-auto mb-1">
                 <TrendingUp className="h-5 w-5" />
@@ -224,14 +245,13 @@ export default function LoginView() {
               </h2>
               <p className="text-xs text-slate-400">
                 {mode === 'login' && 'Επαγγελματική πλατφόρμα διαχείρισης καφέ & εστίασης'}
-                {mode === 'register' && 'Ξεκινήστε από το 0 με καθαρό περιβάλλον για το κατάστημά σας'}
+                {mode === 'register' && 'Συμπληρώστε τα στοιχεία σας για να ξεκινήσετε από το 0'}
                 {mode === 'forgot' && 'Εισάγετε το email σας για να λάβετε σύνδεσμο επαναφοράς'}
               </p>
             </div>
 
-            {mode !== 'forgot' && (
+            {mode !== 'forgot' && mode !== 'register' && (
               <>
-                {/* Κοινωνική Σύνδεση */}
                 <div className="space-y-2.5">
                   <button
                     type="button"
@@ -254,14 +274,12 @@ export default function LoginView() {
                   </button>
                 </div>
 
-                {/* Διαχωριστική Γραμμή */}
                 <div className="relative flex items-center py-1">
                   <div className="flex-grow border-t border-slate-800" />
                   <span className="mx-3 text-[11px] text-slate-500">ή με email επιχείρησης</span>
                   <div className="flex-grow border-t border-slate-800" />
                 </div>
 
-                {/* Επιλογή Ρόλου */}
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-slate-300 block">Επιλογή Ρόλου</label>
                   <div className="grid grid-cols-2 gap-2.5">
@@ -295,24 +313,109 @@ export default function LoginView() {
               </>
             )}
 
-            {/* Φόρμα Στοιχείων */}
-            <form onSubmit={handleFormSubmit} className="space-y-3.5 text-xs">
+            <form onSubmit={handleFormSubmit} className="space-y-3 text-xs">
               {mode === 'register' && (
-                <div>
-                  <label className="text-slate-300 font-bold block mb-1">Όνομα Καταστήματος</label>
-                  <input
-                    type="text"
-                    required
-                    value={storeName}
-                    onChange={(e) => setStoreName(e.target.value)}
-                    placeholder="π.χ. Καφέ Αθηνά"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-emerald-500 focus:outline-none"
-                  />
+                <div className="space-y-3 max-h-[380px] overflow-y-auto pr-1">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="text-slate-300 font-bold block mb-1">Όνομα Επιχείρησης *</label>
+                      <input
+                        type="text"
+                        required
+                        value={storeName}
+                        onChange={(e) => setStoreName(e.target.value)}
+                        placeholder="π.χ. ΚΑΦΕ ΑΘΗΝΑ"
+                        className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-emerald-500 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-slate-300 font-bold block mb-1">Επωνυμία</label>
+                      <input
+                        type="text"
+                        value={legalTitle}
+                        onChange={(e) => setLegalTitle(e.target.value)}
+                        placeholder="π.χ. ΑΘΗΝΑ ΜΟΝΟΠΡΟΣΩΠΗ ΙΚΕ"
+                        className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-emerald-500 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="text-slate-300 font-bold block mb-1">ΑΦΜ</label>
+                      <input
+                        type="text"
+                        value={afm}
+                        onChange={(e) => setAfm(e.target.value)}
+                        placeholder="9 ψηφία"
+                        className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono focus:border-emerald-500 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-slate-300 font-bold block mb-1">ΔΟΥ</label>
+                      <input
+                        type="text"
+                        value={doy}
+                        onChange={(e) => setDoy(e.target.value)}
+                        placeholder="π.χ. Α' ΑΘΗΝΩΝ"
+                        className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-emerald-500 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="text-slate-300 font-bold block mb-1">Πρώτο Κατάστημα</label>
+                      <input
+                        type="text"
+                        value={branchName}
+                        onChange={(e) => setBranchName(e.target.value)}
+                        placeholder="π.χ. Κεντρικό / Κολωνάκι"
+                        className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-emerald-500 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-slate-300 font-bold block mb-1">Περιοχή / Διεύθυνση</label>
+                      <input
+                        type="text"
+                        value={addressStreet}
+                        onChange={(e) => {
+                          setAddressStreet(e.target.value);
+                          if (!branchArea) setBranchArea(e.target.value);
+                        }}
+                        placeholder="Οδός & Αριθμός, Περιοχή"
+                        className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-emerald-500 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="text-slate-300 font-bold block mb-1">Τηλέφωνο Viber</label>
+                      <input
+                        type="text"
+                        value={senderViberPhone}
+                        onChange={(e) => setSenderViberPhone(e.target.value)}
+                        placeholder="3069..."
+                        className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono focus:border-emerald-500 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-slate-300 font-bold block mb-1">Κύριο IBAN</label>
+                      <input
+                        type="text"
+                        value={primaryBankIban}
+                        onChange={(e) => setPrimaryBankIban(e.target.value)}
+                        placeholder="GR..."
+                        className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono focus:border-emerald-500 focus:outline-none"
+                      />
+                    </div>
+                  </div>
                 </div>
               )}
 
               <div>
-                <label className="text-slate-300 font-bold block mb-1">Email</label>
+                <label className="text-slate-300 font-bold block mb-1">Email *</label>
                 <div className="relative">
                   <Mail className="h-4 w-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
@@ -329,14 +432,16 @@ export default function LoginView() {
               {mode !== 'forgot' && (
                 <div>
                   <div className="flex items-center justify-between mb-1">
-                    <label className="text-slate-300 font-bold">Κωδικός</label>
-                    <button
-                      type="button"
-                      onClick={() => switchMode('forgot')}
-                      className="text-[11px] font-bold text-emerald-400 hover:text-emerald-300 transition"
-                    >
-                      Ξεχάσατε τον κωδικό;
-                    </button>
+                    <label className="text-slate-300 font-bold">Κωδικός *</label>
+                    {mode === 'login' && (
+                      <button
+                        type="button"
+                        onClick={() => switchMode('forgot')}
+                        className="text-[11px] font-bold text-emerald-400 hover:text-emerald-300 transition"
+                      >
+                        Ξεχάσατε τον κωδικό;
+                      </button>
+                    )}
                   </div>
                   <div className="relative">
                     <Lock className="h-4 w-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -389,7 +494,6 @@ export default function LoginView() {
               </button>
             </form>
 
-            {/* Εναλλαγή Λειτουργίας (Εγγραφή / Επιστροφή σε Σύνδεση) */}
             <div className="pt-2 text-center text-xs text-slate-400">
               {mode === 'login' && (
                 <>

@@ -19,13 +19,11 @@ export default function SalesZView() {
   const [newExpAmount, setNewExpAmount] = useState('');
   const zScannerRef = useRef<HTMLInputElement | null>(null);
 
-  const handleScanZReport = () => {
-    setZPrintedCash(785.00);
-    setPosCards(1090.00);
-    setEfoodSales(260.00);
-    setWoltSales(230.00);
-    setPhysicalDrawerCounted(+(cashFloat + 785.00 - totalDrawerExpenses).toFixed(2));
-    notify('✔ Το Δελτίο Ζ σκαναρίστηκε επιτυχώς!');
+  const handleScanZReport = (e?: React.ChangeEvent<HTMLInputElement>) => {
+    if (e?.target) {
+      e.target.value = '';
+    }
+    notify('ℹ Επιλέξτε ή καταχωρήστε τα στοιχεία του Δελτίου Ζ της ημέρας.');
   };
 
   return (
@@ -40,9 +38,9 @@ export default function SalesZView() {
             </div>
           </div>
           <div className="flex gap-2">
-            <input ref={zScannerRef} type="file" className="hidden" onChange={handleScanZReport} />
-            <button onClick={() => zScannerRef.current?.click()} className="px-3 py-2 rounded-xl bg-slate-800 text-white font-bold text-xs">Αρχείο PDF</button>
-            <button onClick={handleScanZReport} className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs">Test Scan Ζ</button>
+            <input ref={zScannerRef} type="file" accept=".pdf,.csv,.txt" className="hidden" onChange={handleScanZReport} />
+            <button type="button" onClick={() => zScannerRef.current?.click()} className="px-3 py-2 rounded-xl bg-slate-800 text-white font-bold text-xs">Αρχείο PDF</button>
+            <button type="button" onClick={() => handleScanZReport()} className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs">Σάρωση Ζ</button>
           </div>
         </div>
 
@@ -54,7 +52,7 @@ export default function SalesZView() {
               <h2 className="text-base font-extrabold text-white">Σάρωση Πωλήσεων Προϊόντων</h2>
             </div>
           </div>
-          <button onClick={() => notify('✔ Φορτώθηκαν οι αναλυτικές πωλήσεις!')} className="px-4 py-2 rounded-xl bg-cyan-500 text-slate-950 font-extrabold text-xs">
+          <button type="button" onClick={() => notify('✔ Φορτώθηκαν οι αναλυτικές πωλήσεις!')} className="px-4 py-2 rounded-xl bg-cyan-500 text-slate-950 font-extrabold text-xs">
             Φόρτωση Πωλήσεων
           </button>
         </div>
@@ -122,9 +120,21 @@ export default function SalesZView() {
               <h3 className="text-base font-bold text-white">2. Έξοδα Ταμείου</h3>
               <strong className="text-rose-400">-{formatEUR(totalDrawerExpenses)}</strong>
             </div>
-            <form onSubmit={(e) => { e.preventDefault(); const amt = parseSafeFloat(newExpAmount); if (newExpReason && amt > 0) { setDrawerExpenses([{ id: Date.now(), reason: newExpReason, category: 'Έξοδο', amount: amt, time: '14:00' }, ...drawerExpenses]); setNewExpReason(''); setNewExpAmount(''); } }} className="flex gap-2 text-xs">
-              <input type="text" placeholder="Αιτιολογία (π.χ. Πάγος)" value={newExpReason} onChange={(e) => setNewExpReason(e.target.value)} className="flex-1 bg-slate-950 border rounded-lg px-3 py-2 text-white" />
-              <input type="number" placeholder="€" value={newExpAmount} onChange={(e) => setNewExpAmount(e.target.value)} className="w-20 bg-slate-950 border rounded-lg px-2 py-2 text-white" />
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const amt = parseSafeFloat(newExpAmount);
+                if (newExpReason.trim() && amt > 0) {
+                  const nowTime = new Date().toLocaleTimeString('el-GR', { hour: '2-digit', minute: '2-digit' });
+                  setDrawerExpenses([{ id: Date.now(), reason: newExpReason.trim(), category: 'Έξοδο', amount: amt, time: nowTime }, ...drawerExpenses]);
+                  setNewExpReason('');
+                  setNewExpAmount('');
+                }
+              }}
+              className="flex gap-2 text-xs"
+            >
+              <input type="text" placeholder="Αιτιολογία εξόδου" value={newExpReason} onChange={(e) => setNewExpReason(e.target.value)} className="flex-1 bg-slate-950 border rounded-lg px-3 py-2 text-white" />
+              <input type="number" step="0.01" placeholder="€" value={newExpAmount} onChange={(e) => setNewExpAmount(e.target.value)} className="w-20 bg-slate-950 border rounded-lg px-2 py-2 text-white" />
               <button type="submit" className="px-3 bg-rose-500 text-slate-950 font-extrabold rounded-lg">+</button>
             </form>
             <div className="space-y-1.5 max-h-32 overflow-y-auto text-xs">
@@ -137,8 +147,21 @@ export default function SalesZView() {
             </div>
           </div>
           <button
+            type="button"
             onClick={() => {
-              setZArchive([{ id: `Z-${211 + zArchive.length}`, date: new Date().toLocaleDateString('el-GR'), totalZ: totalTurnover, cashNet: netCashInDrawerAfterFloat, pos: posCards, delivery: totalDeliveryGross, expenses: totalDrawerExpenses, netLeftToOwner: ownerNetPocketToday.pureProfitAfterBom }, ...zArchive]);
+              setZArchive([
+                {
+                  id: `Z-${(zArchive || []).length + 1}`,
+                  date: new Date().toLocaleDateString('el-GR'),
+                  totalZ: totalTurnover,
+                  cashNet: netCashInDrawerAfterFloat,
+                  pos: posCards,
+                  delivery: totalDeliveryGross,
+                  expenses: totalDrawerExpenses,
+                  netLeftToOwner: ownerNetPocketToday.pureProfitAfterBom,
+                },
+                ...(zArchive || []),
+              ]);
               notify('✔ Το Κλείσιμο Ημέρας αποθηκεύτηκε!');
             }}
             className="w-full py-3 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs"
@@ -151,7 +174,7 @@ export default function SalesZView() {
       <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
         <div className="flex justify-between items-center border-b border-slate-800 pb-3">
           <h3 className="text-base font-bold text-white">3. Αναλυτικές Πωλήσεις Προϊόντων & Κόστος BOM</h3>
-          <button onClick={handleDeductSoldProductsFromStock} className="px-4 py-2 rounded-xl bg-cyan-500 text-slate-950 font-extrabold text-xs">
+          <button type="button" onClick={handleDeductSoldProductsFromStock} className="px-4 py-2 rounded-xl bg-cyan-500 text-slate-950 font-extrabold text-xs">
             Αυτόματη Αφαίρεση από Αποθήκη
           </button>
         </div>
@@ -166,7 +189,7 @@ export default function SalesZView() {
               {soldProducts.map((p) => (
                 <tr key={p.id}>
                   <td className="py-2.5 font-bold text-white">{p.name}</td>
-                  <td className="py-2.5 text-center"><input type="number" value={p.qty} onChange={(e) => setSoldProducts(soldProducts.map(x => x.id === p.id ? { ...x, qty: Math.max(0, parseInt(e.target.value) || 0) } : x))} className="w-16 bg-slate-950 border border-slate-700 text-center font-bold text-cyan-400 rounded" /></td>
+                  <td className="py-2.5 text-center"><input type="number" value={p.qty} onChange={(e) => setSoldProducts(soldProducts.map((x) => (x.id === p.id ? { ...x, qty: Math.max(0, parseInt(e.target.value, 10) || 0) } : x)))} className="w-16 bg-slate-950 border border-slate-700 text-center font-bold text-cyan-400 rounded" /></td>
                   <td className="py-2.5 text-right">{formatEUR(p.price)}</td>
                   <td className="py-2.5 text-right font-bold text-white">{formatEUR(p.qty * p.price)}</td>
                   <td className="py-2.5 text-right text-rose-400">-{formatEUR(p.qty * p.unitBomCost)}</td>
